@@ -14,9 +14,24 @@ interface HeatmapViewProps {
 export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
   const [selectedCityName, setSelectedCityName] = useState('Bengaluru');
 
+  const liveCityHubs = useMemo(() => {
+    const activeJobs = jobs.filter((j) => !isLikelyBpoTrap(j));
+    return CITY_HUBS.map((hub) => {
+      const cityJobs = activeJobs.filter((j) => j.city === hub.city);
+      const addedWalkins = cityJobs.filter((j) => j.category === 'walkin').length;
+      const addedStartups = cityJobs.filter((j) => j.category === 'startup').length;
+      return {
+        ...hub,
+        roles: hub.roles + cityJobs.length,
+        walkins: hub.walkins + addedWalkins,
+        startups: hub.startups + addedStartups,
+      };
+    });
+  }, [jobs]);
+
   const selectedCity = useMemo(
-    () => CITY_HUBS.find((c) => c.city === selectedCityName) ?? CITY_HUBS[0],
-    [selectedCityName]
+    () => liveCityHubs.find((c) => c.city === selectedCityName) ?? liveCityHubs[0],
+    [liveCityHubs, selectedCityName]
   );
 
   const risingSkills = useMemo(() => {
@@ -67,7 +82,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
                 strokeWidth="1.8"
                 strokeLinejoin="round"
               />
-              {CITY_HUBS.map((hub) => {
+              {liveCityHubs.map((hub) => {
                 const isSelected = hub.city === selectedCityName;
                 const radius = Math.max(9, Math.min(20, Math.round(hub.roles / 10)));
                 const fill = isSelected
@@ -114,7 +129,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
               <div>
                 <div className="inline-flex items-center gap-1 text-xs text-[var(--fg-subtle)]">
                   <MapPin className="w-3 h-3" />
-                  Selected Hub (Demo Metrics)
+                  Selected Hub (Baseline + Live Radar)
                 </div>
                 <h3 className="text-lg font-bold mt-0.5">{selectedCity.city}</h3>
               </div>
@@ -200,7 +215,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
-            {CITY_HUBS.map((hub) => (
+            {liveCityHubs.map((hub) => (
               <tr
                 key={hub.city}
                 onClick={() => setSelectedCityName(hub.city)}

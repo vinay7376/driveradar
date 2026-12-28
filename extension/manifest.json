@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "DriveRadar Co-Pilot — 1-Click Autofill",
+  "version": "0.1.0",
+  "description": "Fill Greenhouse, Lever, Ashby, Workday & Google Forms in one click from your DriveRadar Master Profile. You always review and click Submit.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://boards.greenhouse.io/*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://jobs.ashbyhq.com/*",
+    "https://*.myworkdayjobs.com/*",
+    "https://docs.google.com/forms/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DriveRadar Co-Pilot"
+  }
+}

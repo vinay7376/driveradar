@@ -33,6 +33,15 @@ export function TailorView({
   );
   const [outputTab, setOutputTab] = useState<'resume' | 'email' | 'qa'>('resume');
   const [copied, setCopied] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiOverride, setAiOverride] = useState<{
+    jobId: string;
+    mode: 'gemini' | 'deterministic';
+    summary: string;
+    coldEmailSubject: string;
+    coldEmailBody: string;
+    blocked: string[];
+  } | null>(null);
 
   const rankedProjects = useMemo(
     () => (activeJob ? rankProjectsForJob(activeJob, profile.projects) : []),
@@ -52,6 +61,51 @@ export function TailorView({
     );
   }
 
+  const activeOverride = aiOverride && aiOverride.jobId === activeJob.id ? aiOverride : null;
+  const effectiveSummary = activeOverride?.summary ?? tailored.summary;
+  const effectiveSubject = activeOverride?.coldEmailSubject ?? tailored.coldEmailSubject;
+  const effectiveBody = activeOverride?.coldEmailBody ?? tailored.coldEmailBody;
+
+  const handleAiPolish = async () => {
+    setAiLoading(true);
+    try {
+      const res = await fetch('/api/tailor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ job: activeJob, profile, selectedProjectIds }),
+      });
+      const raw = await res.text();
+      const data = JSON.parse(raw) as {
+        mode?: 'gemini' | 'deterministic';
+        summary?: string;
+        coldEmailSubject?: string;
+        coldEmailBody?: string;
+        blockedUnverifiedMentions?: string[];
+      };
+      if (res.ok && data.summary && data.coldEmailSubject && data.coldEmailBody) {
+        setAiOverride({
+          jobId: activeJob.id,
+          mode: data.mode ?? 'deterministic',
+          summary: data.summary,
+          coldEmailSubject: data.coldEmailSubject,
+          coldEmailBody: data.coldEmailBody,
+          blocked: data.blockedUnverifiedMentions ?? [],
+        });
+        onToast(
+          data.mode === 'gemini'
+            ? 'Polished with Gemini + verified by guardrail!'
+            : 'Verified deterministic tailor refreshed (set GEMINI_API_KEY for LLM polish).'
+        );
+      } else {
+        onToast('Used local truthful engine (API unavailable).');
+      }
+    } catch {
+      onToast('Used local truthful engine (no API key / proxy block).');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   const toggleProject = (pid: string) => {
     setSelectedProjectIds((prev) =>
       prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid]
@@ -61,7 +115,7 @@ export function TailorView({
   const handleCopy = () => {
     const content =
       outputTab === 'email'
-        ? `Subject: ${tailored.coldEmailSubject}\n\n${tailored.coldEmailBody}`
+        ? `Subject: ${effectiveSubject}\n\n${effectiveBody}`
         : tailored.customQA.map((q) => `Q: ${q.question}\nA: ${q.answer}`).join('\n\n');
     navigator.clipboard?.writeText(content).then(() => {
       setCopied(true);
@@ -82,8 +136,8 @@ export function TailorView({
       selectedProjectIds: [...selectedProjectIds],
       channel: activeJob.category === 'startup' ? 'Founder Cold Email' : 'Tailored ATS PDF',
       jdSnapshot: activeJob.description,
-      emailSnapshot: tailored.coldEmailBody.slice(0, 320),
-      resumeSummarySnapshot: tailored.summary,
+      emailSnapshot: effectiveBody.slice(0, 320),
+      resumeSummarySnapshot: effectiveSummary,
     });
   };
 
@@ -131,13 +185,27 @@ export function TailorView({
         {/* Left Controls */}
         <div className="lg:col-span-5 space-y-3.5">
           <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)] mb-1">
-              <ShieldCheck className="w-4 h-4" />
-              Truthfulness Guardrail Enforced
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
+                <ShieldCheck className="w-4 h-4" />
+                Truthfulness Guardrail Enforced
+              </div>
+              <button
+                onClick={handleAiPolish}
+                disabled={aiLoading}
+                className="px-2 py-1 rounded border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-xs font-medium disabled:opacity-60"
+              >
+                {aiLoading ? 'Polishing...' : 'Run /api/tailor'}
+              </button>
             </div>
             <p className="text-xs text-[var(--fg-subtle)] leading-relaxed">
               Only verified skills & projects from your Master Profile appear in the generated resume or cold email.
               Missing JD keywords are strictly sent to your Prep Gap list — never fabricated.
+              {activeOverride && (
+                <span className="block mt-1 font-mono text-[var(--brand)]">
+                  Engine: {activeOverride.mode} · Unverified blocked: {activeOverride.blocked.length}
+                </span>
+              )}
             </p>
           </div>
 
@@ -261,7 +329,7 @@ export function TailorView({
 
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider mb-1">Summary ({activeJob.role})</h3>
-                  <p>{tailored.summary}</p>
+                  <p>{effectiveSummary}</p>
                 </div>
 
                 <div>
@@ -316,7 +384,7 @@ export function TailorView({
                 <div className="text-[var(--fg-subtle)] mb-1">Subject</div>
                 <input
                   readOnly
-                  value={tailored.coldEmailSubject}
+                  value={effectiveSubject}
                   className="w-full px-3 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] font-medium"
                 />
               </div>
@@ -325,7 +393,7 @@ export function TailorView({
                 <textarea
                   readOnly
                   rows={11}
-                  value={tailored.coldEmailBody}
+                  value={effectiveBody}
                   className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] font-mono leading-relaxed"
                 />
               </div>

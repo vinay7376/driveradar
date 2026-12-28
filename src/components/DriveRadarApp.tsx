@@ -9,14 +9,18 @@ import {
   Moon,
   Plus,
   Radar,
+  RefreshCw,
+  Rocket,
   RotateCcw,
   Sun,
   User,
   Zap,
 } from 'lucide-react';
+import { deduplicateJobs } from '@/lib/ats-fetchers';
 import { computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
 import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
 import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
+import { FounderPostModal } from './FounderPostModal';
 import { HeatmapView } from './HeatmapView';
 import { AutofillModal, JobDetailModal, SmartPasteModal, SnapshotModal } from './Modals';
 import { PrepView } from './PrepView';
@@ -55,6 +59,8 @@ export function DriveRadarApp() {
 
   const [detailJob, setDetailJob] = useState<JobOpportunity | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [founderPostOpen, setFounderPostOpen] = useState(false);
+  const [syncingAts, setSyncingAts] = useState(false);
   const [autofillJob, setAutofillJob] = useState<JobOpportunity | null>(null);
   const [snapshotEntry, setSnapshotEntry] = useState<TrackerEntry | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -81,11 +87,46 @@ export function DriveRadarApp() {
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 2600);
+    setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 2800);
   };
 
   const readiness = computeProfileReadiness(state.profile);
   const techJobCount = state.jobs.filter((j) => !isLikelyBpoTrap(j)).length;
+
+  const handleSyncAts = async () => {
+    setSyncingAts(true);
+    try {
+      const res = await fetch('/api/ats-sync');
+      const data = (await res.json()) as {
+        liveReachable?: boolean;
+        syncedCount?: number;
+        jobs?: JobOpportunity[];
+      };
+      if (data.liveReachable && Array.isArray(data.jobs) && data.jobs.length > 0) {
+        setState((prev) => {
+          const merged = deduplicateJobs([...data.jobs!, ...prev.jobs]);
+          return { ...prev, jobs: merged };
+        });
+        showToast(`Synced ${data.syncedCount ?? data.jobs.length} live ATS jobs (deduplicated)!`);
+      } else {
+        showToast('Public ATS boards offline/blocked in this env — showing local verified feed.');
+      }
+    } catch {
+      showToast('ATS sync unavailable right now — local feed remains active.');
+    } finally {
+      setSyncingAts(false);
+    }
+  };
+
+  const handleFounderPublished = (job: JobOpportunity, flaggedNonTech: boolean) => {
+    setState((prev) => ({ ...prev, jobs: deduplicateJobs([job, ...prev.jobs]) }));
+    setView('radar');
+    showToast(
+      flaggedNonTech
+        ? `Published "${job.company}" — auto-flagged as Non-Tech/BPO for safety.`
+        : `Published "${job.company} — ${job.role}" live on Radar!`
+    );
+  };
 
   const handleVote = (jobId: string, kind: VoteKind) => {
     setState((prev) => {
@@ -169,7 +210,7 @@ export function DriveRadarApp() {
             </div>
             <div className="min-w-0">
               <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
-              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 1 · Batch {state.profile.batch}</div>
+              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 2 · Batch {state.profile.batch}</div>
             </div>
           </div>
           <button
@@ -229,7 +270,7 @@ export function DriveRadarApp() {
             </button>
           </div>
           <div className="text-xs text-[var(--fg-subtle)] px-1 leading-snug">
-            Local Sprint 1 build · Demo seed data + real `/api/parse` & unit-tested engines.
+            Sprint 2 build · Real MV3 extension in `/extension` + live APIs.
           </div>
         </div>
       </aside>
@@ -241,13 +282,28 @@ export function DriveRadarApp() {
             <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{title}</h1>
             <p className="text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              onClick={handleSyncAts}
+              disabled={syncingAts}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingAts ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Sync ATS</span>
+            </button>
+            <button
+              onClick={() => setFounderPostOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
+            >
+              <Rocket className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Founder Post</span>
+            </button>
             <button
               onClick={() => setPasteOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition"
             >
               <Plus className="w-3.5 h-3.5" />
-              Paste JD / Post
+              Paste JD
             </button>
             <button
               onClick={() => setDark((d) => !d)}
@@ -352,6 +408,9 @@ export function DriveRadarApp() {
         />
       )}
       {pasteOpen && <SmartPasteModal onClose={() => setPasteOpen(false)} onParsed={handleAddParsedJob} />}
+      {founderPostOpen && (
+        <FounderPostModal onClose={() => setFounderPostOpen(false)} onPublished={handleFounderPublished} />
+      )}
       {autofillJob && (
         <AutofillModal
           job={autofillJob}
