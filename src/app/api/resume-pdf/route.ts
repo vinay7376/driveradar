@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ResumePdfDocument } from '@/components/ResumePdfDocument';
 import { buildTailoredOutput } from '@/lib/matcher';
+import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { JobOpportunitySchema, MasterProfileSchema } from '@/lib/types';
 
 const PdfRequestSchema = z.object({
@@ -14,6 +15,13 @@ const PdfRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(getClientKey(request, 'resume-pdf'), 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded for PDF generation. Try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsed = PdfRequestSchema.safeParse(body);

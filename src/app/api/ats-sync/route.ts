@@ -9,7 +9,26 @@ import {
   type GreenhouseJob,
   type LeverPosting,
 } from '@/lib/ats-fetchers';
+import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import type { JobOpportunity } from '@/lib/types';
+
+interface CachedAtsResponse {
+  payload: {
+    ok: true;
+    liveReachable: boolean;
+    boardsChecked: number;
+    boardsHealthy: number;
+    filteredOutSenior: number;
+    syncedCount: number;
+    sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number }>;
+    jobs: JobOpportunity[];
+    syncedAt: string;
+  };
+  storedAtMs: number;
+}
+
+const CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedSync: CachedAtsResponse | null = null;
 
 interface SourceSpec {
   company: string;
@@ -53,7 +72,24 @@ async function fetchWithTimeout(url: string, ms = 4500): Promise<Response> {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const rl = checkRateLimit(getClientKey(request, 'ats-sync'), 10, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many sync requests. Please wait before retrying.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
+
+  const now = Date.now();
+  if (cachedSync && now - cachedSync.storedAtMs < CACHE_TTL_MS) {
+    return NextResponse.json({
+      ...cachedSync.payload,
+      cached: true,
+      cacheAgeSeconds: Math.round((now - cachedSync.storedAtMs) / 1000),
+    });
+  }
+
   const fetched: JobOpportunity[] = [];
   const sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number }> = [];
   let filteredOutSenior = 0;
@@ -119,8 +155,8 @@ export async function GET() {
   const deduped = deduplicateJobs(fetched);
   const okBoards = sourceStatus.filter((s) => s.ok).length;
 
-  return NextResponse.json({
-    ok: true,
+  const payload = {
+    ok: true as const,
     liveReachable: okBoards > 0,
     boardsChecked: PUBLIC_BOARDS.length,
     boardsHealthy: okBoards,
@@ -129,5 +165,11 @@ export async function GET() {
     sourceStatus,
     jobs: deduped,
     syncedAt: new Date().toISOString(),
-  });
+  };
+
+  if (okBoards > 0) {
+    cachedSync = { payload, storedAtMs: Date.now() };
+  }
+
+  return NextResponse.json({ ...payload, cached: false, cacheAgeSeconds: 0 });
 }

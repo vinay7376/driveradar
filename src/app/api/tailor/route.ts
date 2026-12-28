@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateTailoredPitch } from '@/lib/ai-provider';
+import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { JobOpportunitySchema, MasterProfileSchema } from '@/lib/types';
 
 const TailorRequestSchema = z.object({
@@ -10,6 +11,13 @@ const TailorRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(getClientKey(request, 'tailor'), 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Rate limit exceeded for resume tailoring. Try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsed = TailorRequestSchema.safeParse(body);
