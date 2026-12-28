@@ -1,0 +1,375 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Columns3,
+  FileText,
+  MapPin,
+  Moon,
+  Plus,
+  Radar,
+  RotateCcw,
+  Sun,
+  User,
+  Zap,
+} from 'lucide-react';
+import { computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
+import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
+import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
+import { HeatmapView } from './HeatmapView';
+import { AutofillModal, JobDetailModal, SmartPasteModal, SnapshotModal } from './Modals';
+import { PrepView } from './PrepView';
+import { ProfileView } from './ProfileView';
+import { RadarView } from './RadarView';
+import { TailorView } from './TailorView';
+import { TrackerView } from './TrackerView';
+
+type ViewKey = 'radar' | 'heatmap' | 'tailor' | 'profile' | 'tracker' | 'prep';
+
+const NAV_ITEMS: Array<{ key: ViewKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { key: 'radar', label: 'Live Radar', icon: Radar },
+  { key: 'heatmap', label: 'City Hiring Map', icon: MapPin },
+  { key: 'tailor', label: 'Resume Tailor', icon: FileText },
+  { key: 'profile', label: 'Master Profile', icon: User },
+  { key: 'tracker', label: 'Tracker', icon: Columns3 },
+  { key: 'prep', label: 'Skill Gaps & Prep', icon: BarChart3 },
+];
+
+const VIEW_META: Record<ViewKey, [string, string]> = {
+  radar: ['Live Opportunity Radar', 'Verified MNCs, early-stage startups, off-campus & tech walk-in drives.'],
+  heatmap: ['City Hiring Heatmap', 'Track top Indian fresher hiring cities, walk-in volume & skill spikes.'],
+  tailor: ['Truthful Resume Tailor', 'Reorders real Master Profile facts to align with JDs — zero hallucination.'],
+  profile: ['Master Profile Vault', 'Fill once, reuse across portals, cold emails, and future Chrome Extension.'],
+  tracker: ['Application Tracker & Snapshots', 'Every card stores the exact JD, resume summary & email you submitted.'],
+  prep: ['Skill Gaps & Prep Hub', 'Turn hours saved from form-filling into focused DSA & project prep.'],
+};
+
+export function DriveRadarApp() {
+  const [state, setState] = useState<AppState>(() => createInitialState());
+  const [hydrated, setHydrated] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [view, setView] = useState<ViewKey>('radar');
+  const [cityFilter, setCityFilter] = useState('all');
+  const [tailorJobId, setTailorJobId] = useState('j1');
+
+  const [detailJob, setDetailJob] = useState<JobOpportunity | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [autofillJob, setAutofillJob] = useState<JobOpportunity | null>(null);
+  const [snapshotEntry, setSnapshotEntry] = useState<TrackerEntry | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setState(loadAppState());
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) saveAppState(state);
+  }, [state, hydrated]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 2600);
+  };
+
+  const readiness = computeProfileReadiness(state.profile);
+  const techJobCount = state.jobs.filter((j) => !isLikelyBpoTrap(j)).length;
+
+  const handleVote = (jobId: string, kind: VoteKind) => {
+    setState((prev) => {
+      const current = prev.userVotes[jobId];
+      const nextVotes = { ...prev.userVotes };
+      const nextJobs = prev.jobs.map((job) => {
+        if (job.id !== jobId) return job;
+        const votes = { ...job.votes };
+        if (current === kind) {
+          votes[kind] = Math.max(0, votes[kind] - 1);
+          delete nextVotes[jobId];
+        } else {
+          if (current) votes[current] = Math.max(0, votes[current] - 1);
+          votes[kind] += 1;
+          nextVotes[jobId] = kind;
+        }
+        return { ...job, votes };
+      });
+      return { ...prev, jobs: nextJobs, userVotes: nextVotes };
+    });
+    showToast('Community trust signal updated!');
+  };
+
+  const handleAddParsedJob = (job: JobOpportunity) => {
+    setState((prev) => ({ ...prev, jobs: [job, ...prev.jobs] }));
+    setView('radar');
+    showToast(`Parsed "${job.company} — ${job.role}" via /api/parse!`);
+  };
+
+  const handleUpdateProfile = (profile: MasterProfile) => {
+    setState((prev) => ({ ...prev, profile }));
+  };
+
+  const handleSaveSnapshot = (entry: TrackerEntry) => {
+    setState((prev) => ({ ...prev, tracker: [entry, ...prev.tracker] }));
+    showToast(`Saved snapshot for ${entry.company} in Tracker!`);
+  };
+
+  const handleMoveStatus = (id: string, status: TrackerStatus) => {
+    setState((prev) => ({
+      ...prev,
+      tracker: prev.tracker.map((t) => (t.id === id ? { ...t, status } : t)),
+    }));
+    showToast('Application status updated!');
+  };
+
+  const handleLearnSkill = (skill: string) => {
+    setState((prev) => {
+      if (prev.profile.skills.some((s) => s.toLowerCase() === skill.toLowerCase())) return prev;
+      return {
+        ...prev,
+        profile: { ...prev.profile, skills: [...prev.profile.skills, skill] },
+      };
+    });
+    showToast(`"${skill}" moved to Verified Skills Matrix!`);
+  };
+
+  const handleToggleChecklist = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      checklist: prev.checklist.map((item) => (item.id === id ? { ...item, done: !item.done } : item)),
+    }));
+  };
+
+  const handleReset = () => {
+    setState(resetAppState());
+    setCityFilter('all');
+    showToast('Demo data reset cleanly.');
+  };
+
+  const [title, subtitle] = VIEW_META[view];
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg)] text-[var(--fg)]">
+      {/* Sidebar */}
+      <aside className="lg:w-64 shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col">
+        <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] flex items-center justify-center shrink-0">
+              <Radar className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
+              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 1 · Batch {state.profile.batch}</div>
+            </div>
+          </div>
+          <button
+            onClick={() => setDark((d) => !d)}
+            className="lg:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)]"
+            aria-label="Toggle theme"
+          >
+            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
+
+        <nav className="flex lg:flex-col gap-1 p-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+          {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+            const active = view === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setView(key)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition shrink-0 ${
+                  active
+                    ? 'bg-[var(--surface-muted)] text-[var(--fg)] font-semibold'
+                    : 'text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]/60 hover:text-[var(--fg)]'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+                {key === 'radar' && (
+                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] font-mono tabular-nums">
+                    {techJobCount}
+                  </span>
+                )}
+                {key === 'tracker' && (
+                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] font-mono tabular-nums">
+                    {state.tracker.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="hidden lg:block mt-auto p-3 border-t border-[var(--border)] space-y-2.5">
+          <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium">Profile Ready</span>
+              <span className="font-mono font-semibold text-[var(--success)] tabular-nums">{readiness}%</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-[var(--surface-muted)] overflow-hidden">
+              <div className="h-full bg-[var(--success)] transition-all duration-300" style={{ width: `${readiness}%` }} />
+            </div>
+            <button
+              onClick={() => setAutofillJob(state.jobs[0])}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Test 1-Click Autofill
+            </button>
+          </div>
+          <div className="text-xs text-[var(--fg-subtle)] px-1 leading-snug">
+            Local Sprint 1 build · Demo seed data + real `/api/parse` & unit-tested engines.
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 flex flex-col">
+        <header className="px-4 sm:px-6 py-3.5 bg-[var(--surface)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{title}</h1>
+            <p className="text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setPasteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Paste JD / Post
+            </button>
+            <button
+              onClick={() => setDark((d) => !d)}
+              className="hidden lg:inline-flex p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] transition"
+              aria-label="Toggle dark mode"
+            >
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={handleReset}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
+              title="Reset Demo Data"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="p-4 sm:p-6 flex-1 min-w-0">
+          {view === 'radar' && (
+            <RadarView
+              jobs={state.jobs}
+              profile={state.profile}
+              tracker={state.tracker}
+              userVotes={state.userVotes}
+              initialCityFilter={cityFilter}
+              onCityFilterChange={setCityFilter}
+              onVote={handleVote}
+              onOpenDetail={setDetailJob}
+              onTailor={(jobId) => {
+                setTailorJobId(jobId);
+                setView('tailor');
+              }}
+              onAutofill={setAutofillJob}
+              onOpenPaste={() => setPasteOpen(true)}
+            />
+          )}
+
+          {view === 'heatmap' && (
+            <HeatmapView
+              jobs={state.jobs}
+              onExploreCity={(city) => {
+                setCityFilter(city);
+                setView('radar');
+              }}
+            />
+          )}
+
+          {view === 'tailor' && (
+            <TailorView
+              jobs={state.jobs}
+              profile={state.profile}
+              selectedJobId={tailorJobId}
+              onSelectJobId={setTailorJobId}
+              onSaveSnapshot={handleSaveSnapshot}
+              onToast={showToast}
+            />
+          )}
+
+          {view === 'profile' && (
+            <ProfileView
+              profile={state.profile}
+              onUpdateProfile={handleUpdateProfile}
+              onOpenAutofillPreview={() => setAutofillJob(state.jobs[0])}
+              onToast={showToast}
+            />
+          )}
+
+          {view === 'tracker' && (
+            <TrackerView
+              tracker={state.tracker}
+              onMoveStatus={handleMoveStatus}
+              onOpenSnapshot={setSnapshotEntry}
+            />
+          )}
+
+          {view === 'prep' && (
+            <PrepView
+              jobs={state.jobs}
+              profile={state.profile}
+              tracker={state.tracker}
+              checklist={state.checklist}
+              onLearnSkill={handleLearnSkill}
+              onToggleChecklist={handleToggleChecklist}
+            />
+          )}
+        </div>
+      </main>
+
+      {/* Modals */}
+      {detailJob && (
+        <JobDetailModal
+          job={detailJob}
+          profile={state.profile}
+          onClose={() => setDetailJob(null)}
+          onTailor={(jobId) => {
+            setTailorJobId(jobId);
+            setView('tailor');
+          }}
+          onAutofill={setAutofillJob}
+        />
+      )}
+      {pasteOpen && <SmartPasteModal onClose={() => setPasteOpen(false)} onParsed={handleAddParsedJob} />}
+      {autofillJob && (
+        <AutofillModal
+          job={autofillJob}
+          profile={state.profile}
+          onClose={() => setAutofillJob(null)}
+          onSubmitTracked={handleSaveSnapshot}
+        />
+      )}
+      {snapshotEntry && (
+        <SnapshotModal entry={snapshotEntry} profile={state.profile} onClose={() => setSnapshotEntry(null)} />
+      )}
+
+      {/* Toast */}
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl bg-[var(--fg)] text-[var(--bg)] text-xs font-medium shadow-lg">
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}

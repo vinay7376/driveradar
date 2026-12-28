@@ -1,0 +1,132 @@
+import type { JobOpportunity } from './types';
+import { detectCity, extractSkills } from './parser';
+
+export interface GreenhouseJob {
+  id: number | string;
+  title: string;
+  absolute_url: string;
+  updated_at?: string;
+  location?: { name?: string };
+  content?: string;
+}
+
+export interface LeverPosting {
+  id: string;
+  text: string;
+  hostedUrl: string;
+  createdAt?: number;
+  categories?: {
+    location?: string;
+    commitment?: string;
+  };
+  descriptionPlain?: string;
+}
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function normalizeGreenhouseJob(company: string, raw: GreenhouseJob): JobOpportunity {
+  const description = stripHtml(raw.content ?? '');
+  const combined = `${raw.title} ${raw.location?.name ?? ''} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `gh_${company.toLowerCase().replace(/\W+/g, '_')}_${raw.id}`,
+    externalKey: `greenhouse:${company.toLowerCase()}:${raw.id}`,
+    company,
+    role: raw.title.trim(),
+    category: /intern|graduate|university|new grad|campus/i.test(raw.title) ? 'campus' : 'mnc',
+    source: 'Greenhouse',
+    applyUrl: raw.absolute_url,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: detectCity(raw.location?.name ?? combined),
+    workMode: /remote/i.test(raw.location?.name ?? '') ? 'Remote' : /hybrid/i.test(combined) ? 'Hybrid' : 'On-Site',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.updated_at ?? new Date().toISOString(),
+    isTech: !/\b(sales|bpo|voice process|recruiter|account executive)\b/i.test(raw.title),
+    skills: skills.length > 0 ? skills : ['DSA', 'Git'],
+    description: description.slice(0, 600) || `${raw.title} at ${company}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
+export function normalizeLeverPosting(company: string, raw: LeverPosting): JobOpportunity {
+  const description = (raw.descriptionPlain ?? '').trim();
+  const loc = raw.categories?.location ?? '';
+  const combined = `${raw.text} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `lv_${company.toLowerCase().replace(/\W+/g, '_')}_${raw.id}`,
+    externalKey: `lever:${company.toLowerCase()}:${raw.id}`,
+    company,
+    role: raw.text.trim(),
+    category: /intern|graduate|fresher|campus/i.test(raw.text) ? 'campus' : 'mnc',
+    source: 'Lever',
+    applyUrl: raw.hostedUrl,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: detectCity(loc || combined),
+    workMode: /remote/i.test(loc) ? 'Remote' : /hybrid/i.test(combined) ? 'Hybrid' : 'On-Site',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString(),
+    isTech: !/\b(sales|bpo|voice process|recruiter|account executive)\b/i.test(raw.text),
+    skills: skills.length > 0 ? skills : ['DSA', 'Git'],
+    description: description.slice(0, 600) || `${raw.text} at ${company}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
+function canonicalJobKey(job: JobOpportunity): string {
+  return `${job.company.toLowerCase().trim()}::${job.role.toLowerCase().trim()}::${job.city.toLowerCase().trim()}`;
+}
+
+/**
+ * Deduplicate jobs across BOTH external ATS IDs and canonical company+role+city keys.
+ * This ensures a manual/Telegram post and an automated Greenhouse/Lever sync merge into
+ * one record, keeping the version with higher community trust.
+ */
+export function deduplicateJobs(jobs: JobOpportunity[]): JobOpportunity[] {
+  const result: JobOpportunity[] = [];
+  const byExternal = new Map<string, number>();
+  const byCanonical = new Map<string, number>();
+
+  for (const job of jobs) {
+    const extKey = job.externalKey;
+    const canonKey = canonicalJobKey(job);
+
+    const matchIdx =
+      (extKey !== undefined ? byExternal.get(extKey) : undefined) ?? byCanonical.get(canonKey);
+
+    if (matchIdx === undefined) {
+      const idx = result.length;
+      result.push(job);
+      if (extKey) byExternal.set(extKey, idx);
+      byCanonical.set(canonKey, idx);
+      continue;
+    }
+
+    const existing = result[matchIdx];
+    const existingTrust = existing.votes.active + existing.votes.oa;
+    const currentTrust = job.votes.active + job.votes.oa;
+    if (currentTrust > existingTrust) {
+      result[matchIdx] = {
+        ...job,
+        externalKey: job.externalKey ?? existing.externalKey,
+        applyUrl: job.applyUrl ?? existing.applyUrl,
+      };
+    } else if (!existing.externalKey && job.externalKey) {
+      result[matchIdx] = {
+        ...existing,
+        externalKey: job.externalKey,
+        applyUrl: existing.applyUrl ?? job.applyUrl,
+      };
+    }
+    if (extKey) byExternal.set(extKey, matchIdx);
+    byCanonical.set(canonKey, matchIdx);
+  }
+
+  return result;
+}
