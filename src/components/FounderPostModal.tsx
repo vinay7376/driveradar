@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2, Rocket, X } from 'lucide-react';
+import { buildJobFromFounderPost } from '@/lib/founder-post';
 import { KNOWN_CITIES } from '@/lib/parser';
 import type { JobOpportunity, WorkMode } from '@/lib/types';
 
@@ -75,13 +76,11 @@ export function FounderPostModal({
       }
 
       // Safe fallback using shared Zod-validated builder when proxy blocks POST.
-      const { buildJobFromFounderPost } = await import('@/lib/founder-post');
       const localJob = buildJobFromFounderPost(payload);
       onPublished(localJob, !localJob.isTech);
       onClose();
     } catch (err) {
       try {
-        const { buildJobFromFounderPost } = await import('@/lib/founder-post');
         const localJob = buildJobFromFounderPost(payload);
         onPublished(localJob, !localJob.isTech);
         onClose();

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Loader2, ShieldCheck, X, Zap } from 'lucide-react';
 import { computeJobMatch } from '@/lib/matcher';
+import { parseRawJobPost } from '@/lib/parser';
 import type { JobOpportunity, MasterProfile, TrackerEntry } from '@/lib/types';
 
 /* ---------- Job Detail Modal ---------- */
@@ -158,13 +159,11 @@ export function SmartPasteModal({
 
       // Graceful local fallback using the exact same Zod-validated shared parser
       // if a sandbox/offline proxy blocks POST requests with 403 or non-JSON.
-      const { parseRawJobPost } = await import('@/lib/parser');
       const localJob = parseRawJobPost(text);
       onParsed(localJob);
       onClose();
     } catch {
       try {
-        const { parseRawJobPost } = await import('@/lib/parser');
         onParsed(parseRawJobPost(text));
         onClose();
       } catch (err) {

@@ -97,9 +97,25 @@ export function TailorView({
             : 'Verified deterministic tailor refreshed (set GEMINI_API_KEY for LLM polish).'
         );
       } else {
+        setAiOverride({
+          jobId: activeJob.id,
+          mode: 'deterministic',
+          summary: tailored.summary,
+          coldEmailSubject: tailored.coldEmailSubject,
+          coldEmailBody: tailored.coldEmailBody,
+          blocked: [],
+        });
         onToast('Used local truthful engine (API unavailable).');
       }
     } catch {
+      setAiOverride({
+        jobId: activeJob.id,
+        mode: 'deterministic',
+        summary: tailored.summary,
+        coldEmailSubject: tailored.coldEmailSubject,
+        coldEmailBody: tailored.coldEmailBody,
+        blocked: [],
+      });
       onToast('Used local truthful engine (no API key / proxy block).');
     } finally {
       setAiLoading(false);
