@@ -70,6 +70,8 @@ export function DriveRadarApp() {
     Promise.resolve().then(() => {
       if (!active) return;
       setState(loadAppState());
+      const savedTheme = window.localStorage.getItem('driveradar_theme_v1');
+      if (savedTheme === 'dark') setDark(true);
       setHydrated(true);
     });
     return () => {
@@ -83,11 +85,14 @@ export function DriveRadarApp() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-  }, [dark]);
+    if (hydrated) {
+      window.localStorage.setItem('driveradar_theme_v1', dark ? 'dark' : 'light');
+    }
+  }, [dark, hydrated]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 2800);
+    setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 3200);
   };
 
   const readiness = computeProfileReadiness(state.profile);
@@ -99,6 +104,9 @@ export function DriveRadarApp() {
       const res = await fetch('/api/ats-sync');
       const data = (await res.json()) as {
         liveReachable?: boolean;
+        boardsChecked?: number;
+        boardsHealthy?: number;
+        filteredOutSenior?: number;
         syncedCount?: number;
         jobs?: JobOpportunity[];
       };
@@ -107,7 +115,9 @@ export function DriveRadarApp() {
           const merged = deduplicateJobs([...data.jobs!, ...prev.jobs]);
           return { ...prev, jobs: merged };
         });
-        showToast(`Synced ${data.syncedCount ?? data.jobs.length} live ATS jobs (deduplicated)!`);
+        const health = data.boardsChecked ? ` (${data.boardsHealthy}/${data.boardsChecked} boards` : '';
+        const filtered = typeof data.filteredOutSenior === 'number' ? `, ${data.filteredOutSenior} senior skipped)` : health ? ')' : '';
+        showToast(`Synced ${data.syncedCount ?? data.jobs.length} fresher jobs${health}${filtered}`);
       } else {
         showToast('Public ATS boards offline/blocked in this env — showing local verified feed.');
       }
@@ -150,10 +160,14 @@ export function DriveRadarApp() {
     showToast('Community trust signal updated!');
   };
 
-  const handleAddParsedJob = (job: JobOpportunity) => {
-    setState((prev) => ({ ...prev, jobs: [job, ...prev.jobs] }));
+  const handleAddParsedJob = (job: JobOpportunity, usedFallback: boolean) => {
+    setState((prev) => ({ ...prev, jobs: deduplicateJobs([job, ...prev.jobs]) }));
     setView('radar');
-    showToast(`Parsed "${job.company} — ${job.role}" via /api/parse!`);
+    showToast(
+      usedFallback
+        ? `Parsed "${job.company} — ${job.role}" locally (API fallback).`
+        : `Parsed "${job.company} — ${job.role}" via /api/parse!`
+    );
   };
 
   const handleUpdateProfile = (profile: MasterProfile) => {
@@ -161,8 +175,21 @@ export function DriveRadarApp() {
   };
 
   const handleSaveSnapshot = (entry: TrackerEntry) => {
-    setState((prev) => ({ ...prev, tracker: [entry, ...prev.tracker] }));
-    showToast(`Saved snapshot for ${entry.company} in Tracker!`);
+    setState((prev) => {
+      const exists = prev.tracker.some((t) => t.jobId === entry.jobId);
+      if (exists) {
+        return {
+          ...prev,
+          tracker: prev.tracker.map((t) => (t.jobId === entry.jobId ? { ...entry, id: t.id } : t)),
+        };
+      }
+      return { ...prev, tracker: [entry, ...prev.tracker] };
+    });
+    showToast(
+      state.tracker.some((t) => t.jobId === entry.jobId)
+        ? `Updated existing Tracker entry for ${entry.company} (no duplicate created).`
+        : `Saved snapshot for ${entry.company} in Tracker!`
+    );
   };
 
   const handleMoveStatus = (id: string, status: TrackerStatus) => {

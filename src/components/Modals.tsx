@@ -130,7 +130,7 @@ export function SmartPasteModal({
   onParsed,
 }: {
   onClose: () => void;
-  onParsed: (job: JobOpportunity) => void;
+  onParsed: (job: JobOpportunity, usedFallback: boolean) => void;
 }) {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -158,7 +158,7 @@ export function SmartPasteModal({
       }
 
       if (res.ok && data?.job) {
-        onParsed(data.job);
+        onParsed(data.job, false);
         onClose();
         return;
       }
@@ -171,11 +171,11 @@ export function SmartPasteModal({
       // Graceful local fallback using the exact same Zod-validated shared parser
       // if a sandbox/offline proxy blocks POST requests with 403 or non-JSON.
       const localJob = parseRawJobPost(text);
-      onParsed(localJob);
+      onParsed(localJob, true);
       onClose();
     } catch {
       try {
-        onParsed(parseRawJobPost(text));
+        onParsed(parseRawJobPost(text), true);
         onClose();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unable to parse job post.');
