@@ -26,7 +26,10 @@ export async function POST(request: Request) {
       parsed.data.selectedProjectIds
     );
     return NextResponse.json(result, { status: 200 });
-  } catch {
-    return NextResponse.json({ error: 'Unable to generate tailored output.' }, { status: 400 });
+  } catch (err) {
+    if (err instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+    return NextResponse.json({ error: 'Unable to generate tailored output.' }, { status: 500 });
   }
 }

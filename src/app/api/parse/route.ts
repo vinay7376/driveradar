@@ -20,7 +20,10 @@ export async function POST(request: Request) {
     const job = parseRawJobPost(parsed.data.rawText);
     return NextResponse.json({ job }, { status: 200 });
   } catch (err) {
+    if (err instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
     const message = err instanceof Error ? err.message : 'Unable to parse job post.';
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
