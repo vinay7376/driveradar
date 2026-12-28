@@ -206,11 +206,29 @@ export function DriveRadarApp() {
   };
 
   const handleMoveStatus = (id: string, status: TrackerStatus) => {
+    const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     setState((prev) => ({
       ...prev,
-      tracker: prev.tracker.map((t) => (t.id === id ? { ...t, status } : t)),
+      tracker: prev.tracker.map((t) => {
+        if (t.id !== id) return t;
+        const baseTimeline = t.timeline ?? [{ status: t.status, date: t.date, note: 'Initial status' }];
+        return {
+          ...t,
+          status,
+          timeline: [...baseTimeline, { status, date: today }],
+        };
+      }),
     }));
-    showToast('Application status updated!');
+    showToast(`Moved application to "${status.toUpperCase()}"!`);
+  };
+
+  const handleUpdateTrackerNote = (id: string, notes: string) => {
+    setState((prev) => ({
+      ...prev,
+      tracker: prev.tracker.map((t) => (t.id === id ? { ...t, notes } : t)),
+    }));
+    setSnapshotEntry((curr) => (curr && curr.id === id ? { ...curr, notes } : curr));
+    showToast('Application notes saved.');
   };
 
   const handleLearnSkill = (skill: string) => {
@@ -486,7 +504,12 @@ export function DriveRadarApp() {
         />
       )}
       {snapshotEntry && (
-        <SnapshotModal entry={snapshotEntry} profile={state.profile} onClose={() => setSnapshotEntry(null)} />
+        <SnapshotModal
+          entry={state.tracker.find((t) => t.id === snapshotEntry.id) ?? snapshotEntry}
+          profile={state.profile}
+          onUpdateNotes={handleUpdateTrackerNote}
+          onClose={() => setSnapshotEntry(null)}
+        />
       )}
 
       {/* Toast */}

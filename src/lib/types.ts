@@ -6,7 +6,7 @@ export type JobCategory = z.infer<typeof JobCategorySchema>;
 export const WorkModeSchema = z.enum(['Remote', 'Hybrid', 'On-Site']);
 export type WorkMode = z.infer<typeof WorkModeSchema>;
 
-export const TrackerStatusSchema = z.enum(['saved', 'applied', 'interview', 'offer']);
+export const TrackerStatusSchema = z.enum(['saved', 'applied', 'oa', 'interview', 'offer', 'rejected', 'ghosted']);
 export type TrackerStatus = z.infer<typeof TrackerStatusSchema>;
 
 export const VoteKindSchema = z.enum(['active', 'oa', 'bpo', 'closed']);
@@ -91,6 +91,13 @@ export const JobOpportunitySchema = z.object({
 });
 export type JobOpportunity = z.infer<typeof JobOpportunitySchema>;
 
+export const TrackerTimelineEventSchema = z.object({
+  status: TrackerStatusSchema,
+  date: z.string(),
+  note: z.string().optional(),
+});
+export type TrackerTimelineEvent = z.infer<typeof TrackerTimelineEventSchema>;
+
 export const TrackerEntrySchema = z.object({
   id: z.string().min(1),
   jobId: z.string().min(1),
@@ -104,6 +111,8 @@ export const TrackerEntrySchema = z.object({
   jdSnapshot: z.string(),
   emailSnapshot: z.string(),
   resumeSummarySnapshot: z.string(),
+  notes: z.string().optional(),
+  timeline: z.array(TrackerTimelineEventSchema).optional(),
 });
 export type TrackerEntry = z.infer<typeof TrackerEntrySchema>;
 

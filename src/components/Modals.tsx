@@ -428,13 +428,17 @@ export function AutofillModal({
 export function SnapshotModal({
   entry,
   profile,
+  onUpdateNotes,
   onClose,
 }: {
   entry: TrackerEntry;
   profile: MasterProfile;
+  onUpdateNotes: (id: string, notes: string) => void;
   onClose: () => void;
 }) {
+  const [notesDraft, setNotesDraft] = useState(entry.notes ?? '');
   const sentProjects = profile.projects.filter((p) => entry.selectedProjectIds.includes(p.id));
+  const timeline = entry.timeline ?? [{ status: entry.status, date: entry.date, note: 'Recorded in Tracker' }];
   return (
     <div
       onClick={(e) => {
@@ -460,11 +464,43 @@ export function SnapshotModal({
           <span className="px-2.5 py-1 rounded bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] font-mono font-semibold">
             ATS Match: {entry.matchScore}%
           </span>
+          <span className="px-2.5 py-1 rounded border border-[var(--border)] font-medium uppercase">
+            {entry.status}
+          </span>
+        </div>
+
+        <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+          <div className="font-semibold mb-1.5">Application Timeline</div>
+          <div className="space-y-1">
+            {timeline.map((ev, i) => (
+              <div key={`${ev.date}-${i}`} className="flex items-center justify-between gap-2 text-[var(--fg-muted)]">
+                <span className="font-medium text-[var(--fg)] uppercase">{ev.status}</span>
+                <span className="font-mono">{ev.date}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] space-y-2">
+          <div className="font-semibold">Personal Notes & Follow-Up</div>
+          <textarea
+            rows={2}
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            placeholder="OA link, HR contact, interview feedback, follow-up date..."
+            className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-xs"
+          />
+          <button
+            onClick={() => onUpdateNotes(entry.id, notesDraft)}
+            className="px-3 py-1 rounded bg-[var(--brand)] text-[var(--brand-fg)] font-semibold"
+          >
+            Save Notes
+          </button>
         </div>
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
           <div className="font-semibold mb-1">Exact Tailored Summary Sent</div>
-          <p className="text-[var(--fg-muted)]">{entry.resumeSummarySnapshot}</p>
+          <p className="text-[var(--fg-muted)]">{entry.resumeSummarySnapshot || 'Saved before tailoring.'}</p>
         </div>
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
@@ -480,7 +516,7 @@ export function SnapshotModal({
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
           <div className="font-semibold mb-1">Email / Submission Note Snapshot</div>
-          <p className="text-[var(--fg-muted)] leading-relaxed">{entry.emailSnapshot}</p>
+          <p className="text-[var(--fg-muted)] leading-relaxed">{entry.emailSnapshot || 'Bookmark saved — tailor and apply when ready.'}</p>
         </div>
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
