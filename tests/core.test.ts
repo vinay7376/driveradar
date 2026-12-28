@@ -9,7 +9,7 @@ import {
   isLikelyBpoTrap,
   rankProjectsForJob,
 } from '@/lib/matcher';
-import { parseRawJobPost } from '@/lib/parser';
+import { extractSkills, parseRawJobPost } from '@/lib/parser';
 
 describe('parseRawJobPost', () => {
   it('parses a WhatsApp walk-in tech drive accurately', () => {
@@ -61,6 +61,15 @@ Bring resume.`;
 
   it('throws on empty text', () => {
     expect(() => parseRawJobPost('   ')).toThrow('Job text cannot be empty.');
+  });
+
+  it('does not trigger false-positive substring matches in extractSkills', () => {
+    expect(extractSkills('JavaScript github.com/user')).toEqual(['JavaScript']);
+    expect(extractSkills('Expressway digital SQLite')).toEqual([]);
+    expect(extractSkills('Next.js TypeScript PostgreSQL')).toEqual(['TypeScript', 'Next.js', 'PostgreSQL']);
+    expect(extractSkills('C++, Java, Git, SQL, Express, Node.js, Golang')).toEqual(
+      expect.arrayContaining(['C++', 'Java', 'Git', 'SQL', 'Express', 'Node.js', 'Go'])
+    );
   });
 });
 

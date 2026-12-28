@@ -58,24 +58,35 @@ export function detectCity(text: string): string {
   return 'Bengaluru';
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasSkillToken(text: string, token: string): boolean {
+  const escaped = escapeRegex(token);
+  const regex = new RegExp(`(?:^|[^a-zA-Z0-9_])${escaped}(?=$|[^a-zA-Z0-9_])`, 'i');
+  return regex.test(text);
+}
+
 export function extractSkills(text: string): string[] {
   const lower = text.toLowerCase();
   const found: string[] = [];
 
   for (const skill of KNOWN_SKILLS) {
     const s = skill.toLowerCase();
-    // Avoid false substring match for short tokens like "Go" or "SQL"
     if (s === 'go') {
-      if (/\b(golang|go language|\bgo\b)\b/i.test(text) && /\b(golang|backend|api|microservice)\b/i.test(lower)) {
+      if (/\b(golang|go language)\b/i.test(text) || (hasSkillToken(text, 'go') && /\b(backend|api|microservice|grpc|concurrency)\b/i.test(lower))) {
         found.push(skill);
       }
       continue;
     }
     if (s === 'c++') {
-      if (lower.includes('c++') || lower.includes('cpp')) found.push(skill);
+      if (/(?:^|[^a-zA-Z0-9_])c\+\+(?=$|[^a-zA-Z0-9_])/i.test(text) || hasSkillToken(text, 'cpp')) {
+        found.push(skill);
+      }
       continue;
     }
-    if (lower.includes(s)) {
+    if (hasSkillToken(text, s)) {
       found.push(skill);
     }
   }
