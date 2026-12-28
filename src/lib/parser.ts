@@ -120,8 +120,11 @@ export function parseRawJobPost(rawText: string, nowId?: string): JobOpportunity
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const rawFirst = lines[0] ?? 'New Company';
   const company = rawFirst
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\b(mega\s?walk[\s-]?in|walk[\s-]?in|alert|hiring|urgently|drive|job)\b/gi, '')
-    .replace(/[()[\]—–:-]+/g, ' ')
+    .replace(/[—–:,]+/g, ' ')
+    .replace(/^-+|-+$/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 36) || 'Parsed Company';

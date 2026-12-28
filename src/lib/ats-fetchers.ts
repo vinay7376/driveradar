@@ -79,6 +79,43 @@ export function normalizeLeverPosting(company: string, raw: LeverPosting): JobOp
   };
 }
 
+export interface AshbyJob {
+  id: string;
+  title: string;
+  jobUrl: string;
+  publishedAt?: string;
+  location?: string;
+  isRemote?: boolean;
+  descriptionPlain?: string;
+}
+
+export function normalizeAshbyJob(company: string, raw: AshbyJob): JobOpportunity {
+  const description = (raw.descriptionPlain ?? '').trim();
+  const loc = raw.location ?? (raw.isRemote ? 'Remote' : '');
+  const combined = `${raw.title} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `ab_${company.toLowerCase().replace(/\W+/g, '_')}_${raw.id}`,
+    externalKey: `ashby:${company.toLowerCase()}:${raw.id}`,
+    company,
+    role: raw.title.trim(),
+    category: /intern|graduate|fresher|new grad|campus/i.test(raw.title) ? 'campus' : 'startup',
+    source: 'Ashby',
+    applyUrl: raw.jobUrl,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: raw.isRemote ? 'Remote' : detectCity(loc || combined),
+    workMode: raw.isRemote || /remote/i.test(loc) ? 'Remote' : /hybrid/i.test(combined) ? 'Hybrid' : 'On-Site',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.publishedAt ?? new Date().toISOString(),
+    isTech: !/\b(sales|bpo|voice process|recruiter|account executive|legal|finance)\b/i.test(raw.title),
+    skills: skills.length > 0 ? skills : ['TypeScript', 'Git'],
+    description: description.slice(0, 600) || `${raw.title} at ${company}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
 function canonicalJobKey(job: JobOpportunity): string {
   return `${job.company.toLowerCase().trim()}::${job.role.toLowerCase().trim()}::${job.city.toLowerCase().trim()}`;
 }

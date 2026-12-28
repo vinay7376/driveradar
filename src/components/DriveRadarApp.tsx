@@ -210,7 +210,7 @@ export function DriveRadarApp() {
             </div>
             <div className="min-w-0">
               <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
-              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 2 · Batch {state.profile.batch}</div>
+              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 3 · Batch {state.profile.batch}</div>
             </div>
           </div>
           <button
@@ -270,7 +270,7 @@ export function DriveRadarApp() {
             </button>
           </div>
           <div className="text-xs text-[var(--fg-subtle)] px-1 leading-snug">
-            Sprint 2 build · Real MV3 extension in `/extension` + live APIs.
+            Sprint 3 · 18 live ATS boards · real PDF export & MV3 ext.
           </div>
         </div>
       </aside>

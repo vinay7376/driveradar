@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Copy, Printer, Save, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Download, Loader2, Printer, Save, ShieldCheck } from 'lucide-react';
 import { buildTailoredOutput, isLikelyBpoTrap, rankProjectsForJob } from '@/lib/matcher';
 import type { JobOpportunity, MasterProfile, TrackerEntry } from '@/lib/types';
 
@@ -34,6 +34,7 @@ export function TailorView({
   const [outputTab, setOutputTab] = useState<'resume' | 'email' | 'qa'>('resume');
   const [copied, setCopied] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [aiOverride, setAiOverride] = useState<{
     jobId: string;
     mode: 'gemini' | 'deterministic';
@@ -309,13 +310,51 @@ export function TailorView({
               ))}
             </div>
             {outputTab === 'resume' ? (
-              <button
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                Print / Save PDF
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  disabled={downloadingPdf}
+                  onClick={async () => {
+                    setDownloadingPdf(true);
+                    try {
+                      const res = await fetch('/api/resume-pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          job: activeJob,
+                          profile,
+                          selectedProjectIds,
+                          summaryOverride: effectiveSummary,
+                        }),
+                      });
+                      if (!res.ok) throw new Error('PDF endpoint unavailable');
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${profile.name.replace(/\s+/g, '_')}_${activeJob.company.replace(/\s+/g, '')}_ATS.pdf`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      onToast('Downloaded ATS-friendly PDF resume!');
+                    } catch {
+                      onToast('Direct PDF blocked in preview — opening Print/Save PDF fallback.');
+                      window.print();
+                    } finally {
+                      setDownloadingPdf(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold disabled:opacity-60"
+                >
+                  {downloadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  Download ATS PDF
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium"
+                  title="Print or Save as PDF"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                </button>
+              </div>
             ) : (
               <button
                 onClick={handleCopy}

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, X, Zap } from 'lucide-react';
+import { CheckCircle2, Plus, Upload, X, Zap } from 'lucide-react';
+import { mergeParsedIntoProfile, parseResumeText, type ParsedResumeFields } from '@/lib/resume-parser';
 import type { MasterProfile, ProjectItem } from '@/lib/types';
 
 interface ProfileViewProps {
@@ -22,6 +23,45 @@ export function ProfileView({
   const [newProjName, setNewProjName] = useState('');
   const [newProjStack, setNewProjStack] = useState('');
   const [newProjBullet, setNewProjBullet] = useState('');
+  const [resumeText, setResumeText] = useState('');
+  const [parsedPreview, setParsedPreview] = useState<ParsedResumeFields | null>(null);
+
+  const handleResumeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type === 'application/pdf') {
+      onToast('For scanned/binary PDFs, paste text below for 100% accurate parsing.');
+      return;
+    }
+    const content = await file.text();
+    setResumeText(content);
+    try {
+      setParsedPreview(parseResumeText(content));
+      onToast(`Parsed "${file.name}" — review extracted fields below!`);
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to parse file.');
+    }
+  };
+
+  const handleParseResumeText = async () => {
+    try {
+      const result = parseResumeText(resumeText);
+      setParsedPreview(result);
+      onToast('Resume extracted — review & click Apply!');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Paste at least 20 characters.');
+    }
+  };
+
+  const applyParsedResume = () => {
+    if (!parsedPreview) return;
+    const merged = mergeParsedIntoProfile(profile, parsedPreview);
+    onUpdateProfile(merged);
+    setDraft(merged);
+    setParsedPreview(null);
+    setResumeText('');
+    onToast('Merged verified fields & skills into your Master Profile!');
+  };
 
   const saveBasic = () => {
     onUpdateProfile({ ...draft, skills: profile.skills, projects: profile.projects });
@@ -87,6 +127,79 @@ export function ProfileView({
           <Zap className="w-3.5 h-3.5" />
           Preview 1-Click Autofill
         </button>
+      </div>
+
+      {/* Resume Import & Auto-Parse Card */}
+      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold">Quick Import: Resume → Master Profile</h3>
+            <p className="text-[var(--fg-subtle)]">Upload a `.txt`/`.md` resume or paste text — review extracted fields before merging.</p>
+          </div>
+          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] cursor-pointer font-medium">
+            <Upload className="w-3.5 h-3.5" />
+            Upload .txt / .md
+            <input type="file" accept=".txt,.md,.pdf" onChange={handleResumeFile} className="hidden" />
+          </label>
+        </div>
+
+        <textarea
+          rows={3}
+          value={resumeText}
+          onChange={(e) => setResumeText(e.target.value)}
+          placeholder="Or paste raw resume text here (e.g. Name, Email, Phone, CGPA, GitHub, Skills, Projects)..."
+          className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] font-mono focus:outline-none focus:border-[var(--brand)]"
+        />
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={handleParseResumeText}
+            className="px-3 py-1.5 rounded-lg bg-[var(--surface-muted)] hover:bg-[var(--brand)] hover:text-[var(--brand-fg)] border border-[var(--border)] font-semibold transition"
+          >
+            Extract Fields
+          </button>
+          <button
+            onClick={() =>
+              setResumeText(
+                `Priya Verma\npriya.verma26@gmail.com | +91 98123 45678 | Pune\ngithub.com/priyaverma | linkedin.com/in/priyaverma-dev\nB.Tech CSE, Batch 2026 | CGPA: 8.9/10\nSkills: Python, Java, React, TypeScript, Docker, Redis, PostgreSQL, AWS, DSA\nProjects\nCloudWatch Lite | Docker, AWS, Python`
+              )
+            }
+            className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]"
+          >
+            Load Sample Resume
+          </button>
+        </div>
+
+        {parsedPreview && (
+          <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--brand)]/50 space-y-2">
+            <div className="flex items-center gap-1.5 text-[var(--success)] font-semibold">
+              <CheckCircle2 className="w-4 h-4" />
+              {parsedPreview.confidenceNote}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[var(--fg-muted)]">
+              <div><strong>Name:</strong> {parsedPreview.name ?? '—'}</div>
+              <div><strong>Email:</strong> {parsedPreview.email ?? '—'}</div>
+              <div><strong>Phone:</strong> {parsedPreview.phone ?? '—'}</div>
+              <div><strong>City:</strong> {parsedPreview.city ?? '—'}</div>
+              <div><strong>Batch / CGPA:</strong> {parsedPreview.batch ?? '—'} / {parsedPreview.cgpa ?? '—'}</div>
+              <div><strong>Skills found:</strong> {parsedPreview.skills.join(', ') || '—'}</div>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                onClick={applyParsedResume}
+                className="px-3 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] font-semibold"
+              >
+                Apply to Master Profile
+              </button>
+              <button
+                onClick={() => setParsedPreview(null)}
+                className="px-3 py-1.5 rounded-lg border border-[var(--border)]"
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
