@@ -44,10 +44,16 @@ export function sanitizeUnverifiedClaims(
   let cleaned = text;
   for (const skill of blockedSkills) {
     const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`\\s*,?\\s*(?:and\\s+)?\\b${escaped}\\b`, 'gi');
+    const regex = new RegExp(`(?:\\s*,\\s*|\\s+)?(?:and\\s+)?(?<![a-zA-Z0-9+#])${escaped}(?![a-zA-Z0-9+#])`, 'gi');
     cleaned = cleaned.replace(regex, '');
   }
-  return cleaned.replace(/\s{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
+  return cleaned
+    .replace(/\s+,\s+/g, ', ')
+    .replace(/,\s*,+/g, ',')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,])/g, '$1')
+    .replace(/^[,\s]+/, '')
+    .trim();
 }
 
 const GeminiJsonSchema = z.object({

@@ -64,12 +64,12 @@ describe('ai-provider truthfulness guardrail', () => {
     expect(blocked).not.toContain('PostgreSQL');
   });
 
-  it('sanitizes blocked unverified claims cleanly', () => {
+  it('sanitizes blocked unverified claims cleanly including C++ and dotted skills', () => {
     const cleaned = sanitizeUnverifiedClaims(
-      'Built APIs using PostgreSQL, Docker and Kubernetes.',
-      ['Docker', 'Kubernetes']
+      'Built APIs using PostgreSQL, Docker, C++, Next.js and Kubernetes.',
+      ['Docker', 'C++', 'Next.js', 'Kubernetes']
     );
-    expect(cleaned).not.toMatch(/Docker|Kubernetes/i);
+    expect(cleaned).not.toMatch(/Docker|Kubernetes|C\+\+|Next\.js/i);
     expect(cleaned).toContain('PostgreSQL');
   });
 
