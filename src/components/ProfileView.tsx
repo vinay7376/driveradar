@@ -25,31 +25,117 @@ export function ProfileView({
   const [newProjBullet, setNewProjBullet] = useState('');
   const [resumeText, setResumeText] = useState('');
   const [parsedPreview, setParsedPreview] = useState<ParsedResumeFields | null>(null);
+  const [isParsing, setIsParsing] = useState(false);
 
   const handleResumeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.type === 'application/pdf') {
-      onToast('For scanned/binary PDFs, paste text below for 100% accurate parsing.');
+
+    const lowerName = file.name.toLowerCase();
+    const isBinaryDoc = lowerName.endsWith('.pdf') || lowerName.endsWith('.docx');
+    const isTextDoc = lowerName.endsWith('.txt') || lowerName.endsWith('.md');
+
+    if (!isBinaryDoc && !isTextDoc) {
+      onToast('Upload a .pdf, .docx, .txt, or .md resume file.');
       return;
     }
-    const content = await file.text();
-    setResumeText(content);
+
+    setIsParsing(true);
     try {
-      setParsedPreview(parseResumeText(content));
-      onToast(`Parsed "${file.name}" — review extracted fields below!`);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/parse-resume', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          parsed: ParsedResumeFields;
+          extractedText?: string;
+          meta?: { format?: string; extractedChars?: number };
+        };
+        setParsedPreview(data.parsed);
+        if (data.extractedText) setResumeText(data.extractedText);
+        onToast(
+          `Parsed "${file.name}" via server (${data.meta?.format?.toUpperCase() ?? 'FILE'}, ${data.meta?.extractedChars ?? 0} chars) — review below!`
+        );
+        return;
+      }
+
+      const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!isBinaryDoc && (res.status === 403 || res.status >= 500)) {
+        const content = await file.text();
+        setResumeText(content);
+        setParsedPreview(parseResumeText(content));
+        onToast(`Parsed "${file.name}" locally (server unavailable).`);
+        return;
+      }
+
+      onToast(errBody?.error ?? `Failed to parse "${file.name}" (HTTP ${res.status}).`);
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Unable to parse file.');
+      if (!isBinaryDoc) {
+        try {
+          const content = await file.text();
+          setResumeText(content);
+          setParsedPreview(parseResumeText(content));
+          onToast(`Parsed "${file.name}" locally (offline fallback).`);
+          return;
+        } catch {
+          // fall through
+        }
+      }
+      onToast(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach /api/parse-resume. For PDF/DOCX, retry once connected or paste text below.'
+      );
+    } finally {
+      setIsParsing(false);
     }
   };
 
   const handleParseResumeText = async () => {
+    if (resumeText.trim().length < 20) {
+      onToast('Paste at least 20 characters of resume text.');
+      return;
+    }
+
+    setIsParsing(true);
     try {
-      const result = parseResumeText(resumeText);
-      setParsedPreview(result);
-      onToast('Resume extracted — review & click Apply!');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Paste at least 20 characters.');
+      const res = await fetch('/api/parse-resume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rawText: resumeText }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as { parsed: ParsedResumeFields };
+        setParsedPreview(data.parsed);
+        onToast('Resume extracted via /api/parse-resume — review & click Apply!');
+        return;
+      }
+
+      const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (res.status === 403 || res.status >= 500) {
+        const result = parseResumeText(resumeText);
+        setParsedPreview(result);
+        onToast('Resume extracted locally (server unavailable) — review & click Apply!');
+        return;
+      }
+
+      onToast(errBody?.error ?? `Unable to parse resume (HTTP ${res.status}).`);
+    } catch {
+      try {
+        const result = parseResumeText(resumeText);
+        setParsedPreview(result);
+        onToast('Resume extracted locally (offline fallback) — review & click Apply!');
+      } catch (err) {
+        onToast(err instanceof Error ? err.message : 'Paste at least 20 characters.');
+      }
+    } finally {
+      setIsParsing(false);
     }
   };
 
@@ -134,12 +220,24 @@ export function ProfileView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold">Quick Import: Resume → Master Profile</h3>
-            <p className="text-[var(--fg-subtle)]">Upload a `.txt`/`.md` resume or paste text from your PDF — review before merging.</p>
+            <p className="text-[var(--fg-subtle)]">
+              Upload a `.pdf`, `.docx`, `.txt`, or `.md` resume (max 5 MB) or paste text — review before merging.
+            </p>
           </div>
-          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] cursor-pointer font-medium">
+          <label
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] font-medium ${
+              isParsing ? 'opacity-60 cursor-wait' : 'hover:bg-[var(--surface-muted)] cursor-pointer'
+            }`}
+          >
             <Upload className="w-3.5 h-3.5" />
-            Upload .txt / .md
-            <input type="file" accept=".txt,.md" onChange={handleResumeFile} className="hidden" />
+            {isParsing ? 'Parsing...' : 'Upload PDF / DOCX / TXT'}
+            <input
+              type="file"
+              accept=".pdf,.docx,.txt,.md"
+              disabled={isParsing}
+              onChange={handleResumeFile}
+              className="hidden"
+            />
           </label>
         </div>
 
@@ -154,9 +252,10 @@ export function ProfileView({
         <div className="flex flex-wrap gap-2">
           <button
             onClick={handleParseResumeText}
-            className="px-3 py-1.5 rounded-lg bg-[var(--surface-muted)] hover:bg-[var(--brand)] hover:text-[var(--brand-fg)] border border-[var(--border)] font-semibold transition"
+            disabled={isParsing}
+            className="px-3 py-1.5 rounded-lg bg-[var(--surface-muted)] hover:bg-[var(--brand)] hover:text-[var(--brand-fg)] border border-[var(--border)] font-semibold transition disabled:opacity-60"
           >
-            Extract Fields
+            {isParsing ? 'Extracting...' : 'Extract Fields'}
           </button>
           <button
             onClick={() =>
