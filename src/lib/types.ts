@@ -47,6 +47,20 @@ export const JobVotesSchema = z.object({
 });
 export type JobVotes = z.infer<typeof JobVotesSchema>;
 
+export function isSafeHttpUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export const SafeHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => val === '' || isSafeHttpUrl(val), 'URL must start with https:// or http://');
+
 export const JobOpportunitySchema = z.object({
   id: z.string().min(1),
   externalKey: z.string().optional(),
@@ -54,7 +68,7 @@ export const JobOpportunitySchema = z.object({
   role: z.string().min(1),
   category: JobCategorySchema,
   source: z.string().min(1),
-  applyUrl: z.string().optional(),
+  applyUrl: SafeHttpUrlSchema.optional(),
   batch: z.array(z.string()),
   city: z.string().min(1),
   workMode: WorkModeSchema,

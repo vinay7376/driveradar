@@ -116,6 +116,15 @@ export function normalizeAshbyJob(company: string, raw: AshbyJob): JobOpportunit
   };
 }
 
+const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
+const SENIOR_EXCLUDE_RE = /\b(senior|sr\.?|staff|principal|lead|tech lead|manager|director|head of|vp|vice president|architect|distinguished|evangelist|ii|iii|iv|3|4|5)\b/i;
+
+export function isFresherFriendlyTitle(title: string): boolean {
+  if (!FRESHER_TECH_RE.test(title)) return false;
+  if (SENIOR_EXCLUDE_RE.test(title)) return false;
+  return true;
+}
+
 function canonicalJobKey(job: JobOpportunity): string {
   return `${job.company.toLowerCase().trim()}::${job.role.toLowerCase().trim()}::${job.city.toLowerCase().trim()}`;
 }

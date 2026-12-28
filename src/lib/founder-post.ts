@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JobOpportunitySchema, type JobOpportunity } from './types';
+import { JobOpportunitySchema, SafeHttpUrlSchema, type JobOpportunity } from './types';
 
 export const FounderPostInputSchema = z.object({
   company: z.string().trim().min(2, 'Company name is required.').max(80),
@@ -11,7 +11,7 @@ export const FounderPostInputSchema = z.object({
   batches: z.array(z.string()).min(1, 'Select at least one eligible batch.'),
   skillsText: z.string().trim().min(2, 'List at least one required skill.'),
   contactEmail: z.string().email('Enter a valid founder/HR email.'),
-  applyUrl: z.string().trim().optional(),
+  applyUrl: SafeHttpUrlSchema.optional(),
   teamSize: z.string().trim().optional(),
   stage: z.string().trim().optional(),
   venue: z.string().trim().optional(),

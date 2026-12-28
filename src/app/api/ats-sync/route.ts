@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   deduplicateJobs,
+  isFresherFriendlyTitle,
   normalizeAshbyJob,
   normalizeGreenhouseJob,
   normalizeLeverPosting,
@@ -41,7 +42,6 @@ const PUBLIC_BOARDS: SourceSpec[] = [
 ];
 
 const INDIA_OR_REMOTE_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|remote)\b/i;
-const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
 
 async function fetchWithTimeout(url: string, ms = 4500): Promise<Response> {
   const controller = new AbortController();
@@ -56,6 +56,7 @@ async function fetchWithTimeout(url: string, ms = 4500): Promise<Response> {
 export async function GET() {
   const fetched: JobOpportunity[] = [];
   const sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number }> = [];
+  let filteredOutSenior = 0;
 
   await Promise.all(
     PUBLIC_BOARDS.map(async (board) => {
@@ -66,14 +67,14 @@ export async function GET() {
           );
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = (await res.json()) as { jobs?: GreenhouseJob[] };
-          const jobs = (data.jobs ?? [])
-            .filter(
-              (j) =>
-                FRESHER_TECH_RE.test(j.title) &&
-                INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location?.name ?? ''}`)
-            )
-            .slice(0, 4)
-            .map((j) => normalizeGreenhouseJob(board.company, j));
+          const regional = (data.jobs ?? []).filter((j) =>
+            INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location?.name ?? ''}`)
+          );
+          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.title));
+          filteredOutSenior += regional.filter(
+            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
+          ).length;
+          const jobs = fresher.slice(0, 4).map((j) => normalizeGreenhouseJob(board.company, j));
           fetched.push(...jobs);
           sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
         } else if (board.provider === 'lever') {
@@ -82,14 +83,14 @@ export async function GET() {
           );
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = (await res.json()) as LeverPosting[];
-          const jobs = (Array.isArray(data) ? data : [])
-            .filter(
-              (j) =>
-                FRESHER_TECH_RE.test(j.text) &&
-                INDIA_OR_REMOTE_RE.test(`${j.text} ${j.categories?.location ?? ''}`)
-            )
-            .slice(0, 4)
-            .map((j) => normalizeLeverPosting(board.company, j));
+          const regional = (Array.isArray(data) ? data : []).filter((j) =>
+            INDIA_OR_REMOTE_RE.test(`${j.text} ${j.categories?.location ?? ''}`)
+          );
+          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.text));
+          filteredOutSenior += regional.filter(
+            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.text) && !isFresherFriendlyTitle(j.text)
+          ).length;
+          const jobs = fresher.slice(0, 4).map((j) => normalizeLeverPosting(board.company, j));
           fetched.push(...jobs);
           sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
         } else {
@@ -98,14 +99,14 @@ export async function GET() {
           );
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = (await res.json()) as { jobs?: AshbyJob[] };
-          const jobs = (data.jobs ?? [])
-            .filter(
-              (j) =>
-                FRESHER_TECH_RE.test(j.title) &&
-                (j.isRemote || INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location ?? ''}`))
-            )
-            .slice(0, 3)
-            .map((j) => normalizeAshbyJob(board.company, j));
+          const regional = (data.jobs ?? []).filter(
+            (j) => j.isRemote || INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location ?? ''}`)
+          );
+          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.title));
+          filteredOutSenior += regional.filter(
+            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
+          ).length;
+          const jobs = fresher.slice(0, 3).map((j) => normalizeAshbyJob(board.company, j));
           fetched.push(...jobs);
           sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
         }
@@ -123,6 +124,7 @@ export async function GET() {
     liveReachable: okBoards > 0,
     boardsChecked: PUBLIC_BOARDS.length,
     boardsHealthy: okBoards,
+    filteredOutSenior,
     syncedCount: deduped.length,
     sourceStatus,
     jobs: deduped,
