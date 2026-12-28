@@ -22,6 +22,7 @@ export function FounderPostModal({
   const [batch, setBatch] = useState('2026');
   const [skillsText, setSkillsText] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+  const [applyUrl, setApplyUrl] = useState('');
   const [teamSize, setTeamSize] = useState('');
   const [venue, setVenue] = useState('');
   const [driveDate, setDriveDate] = useState('');
@@ -44,6 +45,7 @@ export function FounderPostModal({
       batches: batch.split(',').map((b) => b.trim()).filter(Boolean),
       skillsText,
       contactEmail,
+      applyUrl: applyUrl.trim() || undefined,
       teamSize: postType === 'startup' ? teamSize : undefined,
       venue: postType === 'walkin' ? venue : undefined,
       driveDate: postType === 'walkin' ? driveDate : undefined,
@@ -186,6 +188,12 @@ export function FounderPostModal({
             </label>
           </div>
         )}
+
+        <label className="space-y-1 block">
+          <span className="text-[var(--fg-subtle)]">Official Apply URL (optional, https://)</span>
+          <input type="url" value={applyUrl} onChange={(e) => setApplyUrl(e.target.value)} placeholder="https://company.in/careers/role"
+            className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)]" />
+        </label>
 
         <label className="space-y-1 block">
           <span className="text-[var(--fg-subtle)]">Required Skills (comma separated) *</span>

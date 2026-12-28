@@ -3,9 +3,11 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Bookmark,
   Building2,
   CheckCircle2,
   Clock,
+  ExternalLink,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react';
 import { KNOWN_CITIES } from '@/lib/parser';
 import { computeJobMatch, isLikelyBpoTrap } from '@/lib/matcher';
-import type { JobCategory, JobOpportunity, MasterProfile, TrackerEntry, VoteKind } from '@/lib/types';
+import { isSafeHttpUrl, type JobCategory, type JobOpportunity, type MasterProfile, type TrackerEntry, type VoteKind } from '@/lib/types';
 
 interface RadarViewProps {
   jobs: JobOpportunity[];
@@ -24,6 +26,7 @@ interface RadarViewProps {
   initialCityFilter: string;
   onCityFilterChange: (city: string) => void;
   onVote: (jobId: string, kind: VoteKind) => void;
+  onSaveJob: (job: JobOpportunity) => void;
   onOpenDetail: (job: JobOpportunity) => void;
   onTailor: (jobId: string) => void;
   onAutofill: (job: JobOpportunity) => void;
@@ -46,6 +49,7 @@ export function RadarView({
   initialCityFilter,
   onCityFilterChange,
   onVote,
+  onSaveJob,
   onOpenDetail,
   onTailor,
   onAutofill,
@@ -335,9 +339,10 @@ export function RadarView({
 
                 {/* Footer: Community Voting + Actions */}
                 <div className="pt-2.5 mt-auto border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 text-xs">
-                    {(['active', 'oa', 'bpo'] as const).map((kind) => {
-                      const label = kind === 'active' ? 'Active' : kind === 'oa' ? 'OA' : 'Trap';
+                  <div className="flex flex-wrap items-center gap-1 text-xs">
+                    {(['active', 'oa', 'bpo', 'closed'] as const).map((kind) => {
+                      const label =
+                        kind === 'active' ? 'Active' : kind === 'oa' ? 'OA' : kind === 'bpo' ? 'Trap' : 'Closed';
                       const active = myVote === kind;
                       return (
                         <button
@@ -345,7 +350,7 @@ export function RadarView({
                           onClick={() => onVote(job.id, kind)}
                           className={`px-2 py-1 rounded-md border font-mono tabular-nums transition ${
                             active
-                              ? kind === 'bpo'
+                              ? kind === 'bpo' || kind === 'closed'
                                 ? 'border-[var(--danger)] text-[var(--danger)] bg-[var(--danger)]/10'
                                 : 'border-[var(--brand)] text-[var(--brand)] bg-[var(--brand-soft)]/50'
                               : 'border-[var(--border)] text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]'
@@ -356,7 +361,30 @@ export function RadarView({
                       );
                     })}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      onClick={() => onSaveJob(job)}
+                      className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-medium transition ${
+                        isTracked
+                          ? 'border-[var(--brand)] text-[var(--brand)] bg-[var(--brand-soft)]/40'
+                          : 'border-[var(--border)] hover:bg-[var(--surface-muted)]'
+                      }`}
+                      title={isTracked ? 'Already in Tracker' : 'Save to Tracker'}
+                    >
+                      <Bookmark className="w-3 h-3" />
+                      {isTracked ? 'Saved' : 'Save'}
+                    </button>
+                    {job.applyUrl && isSafeHttpUrl(job.applyUrl) && (
+                      <a
+                        href={job.applyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/40 text-xs font-semibold transition"
+                      >
+                        Apply
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                     <button
                       onClick={() => onTailor(job.id)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition"
@@ -369,7 +397,7 @@ export function RadarView({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
                     >
                       <Zap className="w-3 h-3" />
-                      {isTracked ? 'Tracked' : '1-Click Fill'}
+                      Fill
                     </button>
                   </div>
                 </div>

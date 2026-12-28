@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Loader2, ShieldCheck, X, Zap } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Loader2, ShieldCheck, X, Zap } from 'lucide-react';
 import { computeJobMatch } from '@/lib/matcher';
 import { parseRawJobPost } from '@/lib/parser';
-import type { JobOpportunity, MasterProfile, TrackerEntry } from '@/lib/types';
+import { isSafeHttpUrl, type JobOpportunity, type MasterProfile, type TrackerEntry } from '@/lib/types';
 
 /* ---------- Job Detail Modal ---------- */
 export function JobDetailModal({
@@ -89,6 +89,17 @@ export function JobDetailModal({
           <button onClick={onClose} className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">
             Close
           </button>
+          {job.applyUrl && isSafeHttpUrl(job.applyUrl) && (
+            <a
+              href={job.applyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/40 text-xs font-semibold"
+            >
+              Open Official Portal
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
           <button
             onClick={() => {
               onClose();

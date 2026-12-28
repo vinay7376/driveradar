@@ -17,7 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { deduplicateJobs } from '@/lib/ats-fetchers';
-import { computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
+import { computeJobMatch, computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
 import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
 import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
 import { FounderPostModal } from './FounderPostModal';
@@ -333,6 +333,28 @@ export function DriveRadarApp() {
               initialCityFilter={cityFilter}
               onCityFilterChange={setCityFilter}
               onVote={handleVote}
+              onSaveJob={(job) => {
+                if (state.tracker.some((t) => t.jobId === job.id)) {
+                  showToast(`${job.company} is already in your Tracker.`);
+                  return;
+                }
+                const entry: TrackerEntry = {
+                  id: `t_${Date.now()}`,
+                  jobId: job.id,
+                  company: job.company,
+                  role: job.role,
+                  status: 'saved',
+                  date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+                  matchScore: computeJobMatch(job, state.profile).score,
+                  selectedProjectIds: state.profile.projects.slice(0, 2).map((p) => p.id),
+                  channel: 'Saved Bookmark',
+                  jdSnapshot: job.description,
+                  emailSnapshot: '',
+                  resumeSummarySnapshot: '',
+                };
+                setState((prev) => ({ ...prev, tracker: [entry, ...prev.tracker] }));
+                showToast(`Saved "${job.company}" to Tracker!`);
+              }}
               onOpenDetail={setDetailJob}
               onTailor={(jobId) => {
                 setTailorJobId(jobId);
