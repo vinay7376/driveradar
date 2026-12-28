@@ -90,6 +90,19 @@ export function DriveRadarApp() {
     }
   }, [dark, hydrated]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (detailJob) setDetailJob(null);
+      else if (pasteOpen) setPasteOpen(false);
+      else if (founderPostOpen) setFounderPostOpen(false);
+      else if (autofillJob) setAutofillJob(null);
+      else if (snapshotEntry) setSnapshotEntry(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detailJob, pasteOpen, founderPostOpen, autofillJob, snapshotEntry]);
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg((curr) => (curr === msg ? null : curr)), 3200);
@@ -426,6 +439,10 @@ export function DriveRadarApp() {
             <TrackerView
               tracker={state.tracker}
               onMoveStatus={handleMoveStatus}
+              onDelete={(id) => {
+                setState((prev) => ({ ...prev, tracker: prev.tracker.filter((t) => t.id !== id) }));
+                showToast('Removed entry from Tracker.');
+              }}
               onOpenSnapshot={setSnapshotEntry}
             />
           )}

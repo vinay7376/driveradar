@@ -134,12 +134,12 @@ export function ProfileView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold">Quick Import: Resume → Master Profile</h3>
-            <p className="text-[var(--fg-subtle)]">Upload a `.txt`/`.md` resume or paste text — review extracted fields before merging.</p>
+            <p className="text-[var(--fg-subtle)]">Upload a `.txt`/`.md` resume or paste text from your PDF — review before merging.</p>
           </div>
           <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] cursor-pointer font-medium">
             <Upload className="w-3.5 h-3.5" />
             Upload .txt / .md
-            <input type="file" accept=".txt,.md,.pdf" onChange={handleResumeFile} className="hidden" />
+            <input type="file" accept=".txt,.md" onChange={handleResumeFile} className="hidden" />
           </label>
         </div>
 
@@ -310,7 +310,25 @@ export function ProfileView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {profile.projects.map((proj) => (
               <div key={proj.id} className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] space-y-1.5 text-xs">
-                <div className="font-semibold">{proj.name}</div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-semibold">{proj.name}</div>
+                  <button
+                    onClick={() => {
+                      const updated = {
+                        ...profile,
+                        projects: profile.projects.filter((p) => p.id !== proj.id),
+                      };
+                      onUpdateProfile(updated);
+                      setDraft(updated);
+                      onToast(`Removed "${proj.name}" from Master Vault.`);
+                    }}
+                    className="text-[var(--fg-subtle)] hover:text-[var(--danger)] shrink-0"
+                    aria-label={`Remove ${proj.name}`}
+                    title="Delete project"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
                 <div className="font-mono text-[var(--fg-subtle)]">{proj.stack.join(' · ')}</div>
                 <ul className="list-disc pl-4 space-y-0.5 text-[var(--fg-muted)]">
                   {proj.bullets.map((b, i) => (

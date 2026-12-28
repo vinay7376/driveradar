@@ -22,7 +22,12 @@ export function JobDetailModal({
 }) {
   const match = computeJobMatch(job, profile);
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
       <div className="w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -186,7 +191,12 @@ export function SmartPasteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-xl rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3.5">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -316,7 +326,12 @@ export function AutofillModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3.5">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -400,7 +415,12 @@ export function SnapshotModal({
 }) {
   const sentProjects = profile.projects.filter((p) => entry.selectedProjectIds.includes(p.id));
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3.5 text-xs">
         <div className="flex items-start justify-between gap-2">
           <div>

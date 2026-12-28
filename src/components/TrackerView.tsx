@@ -1,11 +1,12 @@
 'use client';
 
-import { FileText } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import type { TrackerEntry, TrackerStatus } from '@/lib/types';
 
 interface TrackerViewProps {
   tracker: TrackerEntry[];
   onMoveStatus: (id: string, status: TrackerStatus) => void;
+  onDelete: (id: string) => void;
   onOpenSnapshot: (entry: TrackerEntry) => void;
 }
 
@@ -16,7 +17,7 @@ const COLUMNS: Array<{ key: TrackerStatus; label: string }> = [
   { key: 'offer', label: 'Offer / Closed' },
 ];
 
-export function TrackerView({ tracker, onMoveStatus, onOpenSnapshot }: TrackerViewProps) {
+export function TrackerView({ tracker, onMoveStatus, onDelete, onOpenSnapshot }: TrackerViewProps) {
   const total = tracker.length;
   const applied = tracker.filter((t) => t.status !== 'saved').length;
   const interviews = tracker.filter((t) => t.status === 'interview' || t.status === 'offer').length;
@@ -89,13 +90,23 @@ export function TrackerView({ tracker, onMoveStatus, onOpenSnapshot }: TrackerVi
                             </option>
                           ))}
                         </select>
-                        <button
-                          onClick={() => onOpenSnapshot(entry)}
-                          className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline font-medium"
-                        >
-                          <FileText className="w-3 h-3" />
-                          Snapshot
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => onOpenSnapshot(entry)}
+                            className="inline-flex items-center gap-1 text-[var(--brand)] hover:underline font-medium"
+                          >
+                            <FileText className="w-3 h-3" />
+                            Snapshot
+                          </button>
+                          <button
+                            onClick={() => onDelete(entry.id)}
+                            className="text-[var(--fg-subtle)] hover:text-[var(--danger)] transition"
+                            aria-label={`Delete ${entry.company} tracker entry`}
+                            title="Remove from Tracker"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))
