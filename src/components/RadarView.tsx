@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { KNOWN_CITIES } from '@/lib/parser';
+import { evaluateEligibility, inferEmploymentType } from '@/lib/eligibility';
 import { computeJobMatch, isLikelyBpoTrap } from '@/lib/matcher';
 import { isSafeHttpUrl, type JobCategory, type JobOpportunity, type MasterProfile, type TrackerEntry, type VoteKind } from '@/lib/types';
 
@@ -203,6 +204,8 @@ export function RadarView({
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
           {filteredJobs.map((job) => {
             const match = computeJobMatch(job, profile);
+            const eligibility = evaluateEligibility(job, profile);
+            const empType = inferEmploymentType(job);
             const isBpo = isLikelyBpoTrap(job);
             const isTracked = tracker.some((t) => t.jobId === job.id);
             const myVote = userVotes[job.id];
@@ -281,11 +284,30 @@ export function RadarView({
                           ? 'Off-Campus'
                           : job.source}
                   </span>
+                  <span className="px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--fg-muted)]">
+                    {empType === 'internship' ? 'Internship' : 'Full-Time'}
+                  </span>
                   <span className="px-2 py-0.5 rounded-full border border-[var(--border)] font-mono tabular-nums">
                     {job.ctc}
                   </span>
                   <span className="px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--fg-muted)]">
                     Batch {job.batch.join('/')}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-medium ${
+                      eligibility.status === 'eligible'
+                        ? 'bg-[var(--success)]/12 text-[var(--success)]'
+                        : eligibility.status === 'check'
+                          ? 'bg-[var(--warning)]/12 text-[var(--warning)]'
+                          : 'bg-[var(--danger)]/12 text-[var(--danger)]'
+                    }`}
+                    title={eligibility.reasons.join(' · ') || 'Meets batch & cutoff criteria'}
+                  >
+                    {eligibility.status === 'eligible'
+                      ? 'Eligible'
+                      : eligibility.status === 'check'
+                        ? 'Check Cutoff'
+                        : 'Not Eligible'}
                   </span>
                 </div>
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CheckCircle2, ExternalLink, Loader2, ShieldCheck, X, Zap } from 'lucide-react';
+import { evaluateEligibility } from '@/lib/eligibility';
 import { computeJobMatch } from '@/lib/matcher';
 import { parseRawJobPost } from '@/lib/parser';
 import { isSafeHttpUrl, type JobOpportunity, type MasterProfile, type TrackerEntry } from '@/lib/types';
@@ -21,6 +22,7 @@ export function JobDetailModal({
   onAutofill: (job: JobOpportunity) => void;
 }) {
   const match = computeJobMatch(job, profile);
+  const eligibility = evaluateEligibility(job, profile);
   return (
     <div
       onClick={(e) => {
@@ -52,6 +54,25 @@ export function JobDetailModal({
           <span className="px-2.5 py-1 rounded-lg bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] font-mono font-semibold">
             {match.score}% Match
           </span>
+        </div>
+
+        <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] space-y-2 text-xs">
+          <div className="font-semibold">
+            Eligibility Explanation:{' '}
+            <span className={eligibility.status === 'eligible' ? 'text-[var(--success)]' : eligibility.status === 'check' ? 'text-[var(--warning)]' : 'text-[var(--danger)]'}>
+              {eligibility.status === 'eligible' ? 'Eligible' : eligibility.status === 'check' ? 'Check Details' : 'Not Eligible'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {eligibility.checks.map((c) => (
+              <div key={c.label} className="text-[var(--fg-muted)]">
+                <span className={c.passed ? 'text-[var(--success)] font-semibold' : 'text-[var(--warning)] font-semibold'}>
+                  {c.passed ? '✓' : '!'}{' '}
+                </span>
+                <strong>{c.label}:</strong> {c.detail}
+              </div>
+            ))}
+          </div>
         </div>
 
         {job.category === 'walkin' && (
