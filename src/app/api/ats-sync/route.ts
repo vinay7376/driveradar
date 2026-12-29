@@ -20,7 +20,7 @@ interface CachedAtsResponse {
     boardsHealthy: number;
     filteredOutSenior: number;
     syncedCount: number;
-    sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number }>;
+    sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number; error?: string }>;
     jobs: JobOpportunity[];
     syncedAt: string;
   };
@@ -62,7 +62,7 @@ const PUBLIC_BOARDS: SourceSpec[] = [
 
 const INDIA_OR_REMOTE_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|remote)\b/i;
 
-async function fetchWithTimeout(url: string, ms = 4500): Promise<Response> {
+async function fetchWithTimeout(url: string, ms = 8000): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
   }
 
   const fetched: JobOpportunity[] = [];
-  const sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number }> = [];
+  const sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number; error?: string }> = [];
   let filteredOutSenior = 0;
 
   await Promise.all(
@@ -146,8 +146,9 @@ export async function GET(request: Request) {
           fetched.push(...jobs);
           sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
         }
-      } catch {
-        sourceStatus.push({ company: board.company, provider: board.provider, ok: false, count: 0 });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'Request failed';
+        sourceStatus.push({ company: board.company, provider: board.provider, ok: false, count: 0, error });
       }
     })
   );
