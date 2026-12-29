@@ -9,13 +9,18 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:push": "drizzle-kit push",
+    "db:check": "drizzle-kit check"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.96.0",
     "mammoth": "^1.13.1",
     "next": "16.5.3",
+    "postgres": "^4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "unpdf": "^3.1.0",
@@ -26,6 +31,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
