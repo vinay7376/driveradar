@@ -53,14 +53,16 @@ pnpm build         # Production Next.js build
 pnpm dev           # Start at http://localhost:3000
 ```
 
-## Database Setup (Supabase / Neon PostgreSQL)
+## Production Deploy Stack: **Vercel (`bom1` Mumbai) + Supabase (`ap-south-1` Mumbai)**
 
-1. Copy `.env.example` → `.env.local` and set:
-   - `DATABASE_URL` (PostgreSQL pooled URL)
+1. **Supabase:** Create a project in **Mumbai (`ap-south-1`)**, copy the **Transaction Pooler (port `6543`)** URI as `DATABASE_URL`, and create a private Storage bucket named `resumes`.
+2. **Vercel:** Import `vinay7376/driveradar` (already configured via `vercel.json` for Mumbai `bom1` + daily ATS cron at 08:30 AM IST) and set:
+   - `DATABASE_URL` (Supabase Transaction Pooler URI, port `6543`)
    - `AUTH_SECRET` (random string, **>= 32 chars** — signs HMAC-SHA256 `HttpOnly` session cookies; fails closed when unset)
+   - `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` *(for private `resumes` bucket PDF/DOCX storage)*
+   - `NEXT_PUBLIC_SITE_URL` *(your live Vercel URL)*
    - `GEMINI_API_KEY` *(optional — enables live AI phrasing in `/api/tailor`)*
-   - `NEXT_PUBLIC_SITE_URL` *(optional — defaults to `https://driveradar.in`)*
-2. Push schema and seed sample opportunities idempotently:
+3. Push schema and seed sample opportunities idempotently:
    ```bash
    pnpm db:push
    pnpm db:seed
