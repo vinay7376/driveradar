@@ -23,6 +23,48 @@ export function JobDetailModal({
 }) {
   const match = computeJobMatch(job, profile);
   const eligibility = evaluateEligibility(job, profile);
+  const [linkStatus, setLinkStatus] = useState<{
+    checking: boolean;
+    alive?: boolean;
+    reason?: string;
+  }>({ checking: false });
+
+  const handleCheckLink = async () => {
+    if (!job.applyUrl) return;
+    setLinkStatus({ checking: true });
+    try {
+      const res = await fetch('/api/check-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: job.applyUrl }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        alive?: boolean;
+        reason?: string;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setLinkStatus({
+          checking: false,
+          alive: false,
+          reason: data?.error ?? `Check failed (HTTP ${res.status})`,
+        });
+        return;
+      }
+      setLinkStatus({
+        checking: false,
+        alive: Boolean(data?.alive),
+        reason: data?.reason ?? 'Checked',
+      });
+    } catch {
+      setLinkStatus({
+        checking: false,
+        alive: false,
+        reason: 'Could not reach link checker right now.',
+      });
+    }
+  };
+
   return (
     <div
       onClick={(e) => {
@@ -111,20 +153,42 @@ export function JobDetailModal({
           </div>
         </div>
 
+        {linkStatus.reason && (
+          <div
+            className={`text-xs px-3 py-2 rounded-lg border ${
+              linkStatus.alive
+                ? 'border-[var(--success)]/40 bg-[var(--success)]/10 text-[var(--success)]'
+                : 'border-[var(--danger)]/40 bg-[var(--danger)]/10 text-[var(--danger)]'
+            }`}
+          >
+            Link Check: <strong>{linkStatus.reason}</strong>
+          </div>
+        )}
+
         <div className="pt-3 border-t border-[var(--border)] flex flex-wrap justify-end gap-2">
           <button onClick={onClose} className="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs">
             Close
           </button>
           {job.applyUrl && isSafeHttpUrl(job.applyUrl) && (
-            <a
-              href={job.applyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/40 text-xs font-semibold"
-            >
-              Open Official Portal
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            <>
+              <button
+                onClick={handleCheckLink}
+                disabled={linkStatus.checking}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium disabled:opacity-60"
+              >
+                {linkStatus.checking ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShieldCheck className="w-3 h-3" />}
+                {linkStatus.checking ? 'Checking...' : 'Check Link'}
+              </button>
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/40 text-xs font-semibold"
+              >
+                Open Official Portal
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </>
           )}
           <button
             onClick={() => {
