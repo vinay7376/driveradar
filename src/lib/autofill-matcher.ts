@@ -110,3 +110,35 @@ export function planAutofill(
   });
   return plan;
 }
+
+export const EXTENSION_VAULT_KEYS = [
+  'name',
+  'email',
+  'phone',
+  'city',
+  'batch',
+  'cgpa',
+  'college',
+  'github',
+  'linkedin',
+  'portfolio',
+  'expectedCtc',
+  'notice',
+] as const;
+
+export function exportExtensionVaultPayload(profile: MasterProfile): Record<string, string> {
+  return {
+    name: profile.name,
+    email: profile.email,
+    phone: profile.phone,
+    city: profile.city,
+    batch: profile.batch,
+    cgpa: profile.cgpa,
+    college: profile.college,
+    github: getProfileValueForKey(profile, 'github'),
+    linkedin: getProfileValueForKey(profile, 'linkedin'),
+    portfolio: getProfileValueForKey(profile, 'portfolio'),
+    expectedCtc: profile.expectedCtc,
+    notice: profile.notice,
+  };
+}

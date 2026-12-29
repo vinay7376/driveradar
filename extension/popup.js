@@ -41,6 +41,40 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  document.getElementById('importBtn')?.addEventListener('click', () => {
+    const raw = document.getElementById('syncJson')?.value?.trim() ?? '';
+    if (!raw) {
+      setStatus('Paste the Extension JSON from DriveRadar first.', true);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setStatus('Invalid JSON format — expected a profile object.', true);
+        return;
+      }
+      const clean = {};
+      let importedCount = 0;
+      for (const id of FIELD_IDS) {
+        if (typeof parsed[id] === 'string' && parsed[id].trim()) {
+          clean[id] = parsed[id].trim().slice(0, 300);
+          importedCount += 1;
+        }
+      }
+      if (importedCount === 0) {
+        setStatus('No matching profile fields found in pasted JSON.', true);
+        return;
+      }
+      writeFormProfile(clean);
+      const merged = readFormProfile();
+      chrome.storage.local.set({ driveradar_profile: merged }, () => {
+        setStatus(`Synced ${importedCount} fields from DriveRadar!`);
+      });
+    } catch {
+      setStatus('Could not parse JSON — copy again from Profile Vault.', true);
+    }
+  });
+
   document.getElementById('fillBtn')?.addEventListener('click', async () => {
     const profile = readFormProfile();
     chrome.storage.local.set({ driveradar_profile: profile });

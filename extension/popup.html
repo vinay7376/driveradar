@@ -86,6 +86,16 @@
       <button id="saveBtn" class="secondary">Save Vault</button>
       <button id="fillBtn" class="primary">1-Click Autofill</button>
     </div>
+    <details style="margin-top:8px;">
+      <summary style="cursor:pointer;color:#0f766e;font-weight:600;font-size:11px;">Sync from DriveRadar Web App (JSON)</summary>
+      <textarea
+        id="syncJson"
+        rows="3"
+        placeholder='Paste JSON from Profile → "Copy Extension JSON"'
+        style="width:100%;box-sizing:border-box;margin-top:5px;padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11px;font-family:monospace;"
+      ></textarea>
+      <button id="importBtn" class="secondary" style="width:100%;margin-top:4px;padding:6px;">Import & Save Vault</button>
+    </details>
     <div id="status"></div>
     <div class="note">
       Human-in-the-loop: DriveRadar highlights filled fields so you always review and click Submit yourself.

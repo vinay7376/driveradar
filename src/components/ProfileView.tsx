@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Plus, Upload, X, Zap } from 'lucide-react';
+import { CheckCircle2, Copy, Plus, Upload, X, Zap } from 'lucide-react';
+import { exportExtensionVaultPayload } from '@/lib/autofill-matcher';
 import { mergeParsedIntoProfile, parseResumeText, type ParsedResumeFields } from '@/lib/resume-parser';
 import type { MasterProfile, ProjectItem } from '@/lib/types';
 
@@ -206,13 +207,30 @@ export function ProfileView({
             Updating your Verified Skills Matrix recalculates match % across Live Radar and Resume Tailor immediately.
           </p>
         </div>
-        <button
-          onClick={onOpenAutofillPreview}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition"
-        >
-          <Zap className="w-3.5 h-3.5" />
-          Preview 1-Click Autofill
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={async () => {
+              const payload = JSON.stringify(exportExtensionVaultPayload(profile), null, 2);
+              try {
+                await navigator.clipboard.writeText(payload);
+                onToast('Copied Extension Sync JSON! Paste it inside the DriveRadar Chrome popup.');
+              } catch {
+                onToast('Clipboard unavailable — allow clipboard access and retry.');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-xs font-semibold transition"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            Copy Extension JSON
+          </button>
+          <button
+            onClick={onOpenAutofillPreview}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            Preview 1-Click Autofill
+          </button>
+        </div>
       </div>
 
       {/* Resume Import & Auto-Parse Card */}
