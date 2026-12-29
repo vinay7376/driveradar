@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { CITY_HUBS } from '@/lib/data';
 import { isLikelyBpoTrap } from '@/lib/matcher';
+import { cityToSlug } from '@/lib/seo-cities';
 import type { JobOpportunity } from '@/lib/types';
 
 interface HeatmapViewProps {
@@ -202,7 +204,12 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
 
       {/* Comparison Table */}
       <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 overflow-x-auto">
-        <h3 className="text-sm font-semibold mb-3">All Hiring Hubs Snapshot</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 className="text-sm font-semibold">All Hiring Hubs Snapshot</h3>
+          <Link href="/walk-ins" className="text-xs font-semibold text-[var(--brand)] hover:underline">
+            Walk-Ins Directory →
+          </Link>
+        </div>
         <table className="w-full text-xs text-left min-w-[580px]">
           <thead className="text-[var(--fg-subtle)] border-b border-[var(--border)]">
             <tr>
@@ -228,7 +235,14 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
                 <td className="py-2.5 px-3 font-mono tabular-nums text-[var(--success)] font-medium">{hub.walkins}</td>
                 <td className="py-2.5 px-3 font-mono tabular-nums">{hub.startups}</td>
                 <td className="py-2.5 px-3 font-mono tabular-nums">{hub.avgCtc}</td>
-                <td className="py-2.5 pl-3 text-right">
+                <td className="py-2.5 pl-3 text-right whitespace-nowrap space-x-3">
+                  <Link
+                    href={`/city/${cityToSlug(hub.city)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="text-[var(--fg-muted)] hover:text-[var(--fg)] hover:underline"
+                  >
+                    City Page
+                  </Link>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
