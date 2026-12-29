@@ -25,7 +25,7 @@ export interface FormFieldDescriptor {
   type?: string;
 }
 
-const MATCH_RULES: Array<{ key: ProfileFieldKey; pattern: RegExp }> = [
+export const AUTOFILL_MATCH_RULES: Array<{ key: ProfileFieldKey; pattern: RegExp }> = [
   { key: 'email', pattern: /\b(e[\s_-]?mail|email address)\b/i },
   { key: 'phone', pattern: /\b(phone|mobile|contact number|telephone|tel)\b/i },
   { key: 'firstName', pattern: /\b(first[\s_-]?name|given[\s_-]?name|fname)\b/i },
@@ -54,7 +54,7 @@ export function matchFieldToProfileKey(field: FormFieldDescriptor): ProfileField
 
   if (!haystack) return null;
 
-  for (const rule of MATCH_RULES) {
+  for (const rule of AUTOFILL_MATCH_RULES) {
     if (rule.pattern.test(haystack)) {
       return rule.key;
     }

@@ -1,6 +1,6 @@
 /* DriveRadar Co-Pilot — MV3 Popup & Injected Autofill Script */
 
-const FIELD_IDS = ['name', 'email', 'phone', 'city', 'batch', 'college', 'github', 'linkedin', 'expectedCtc', 'notice'];
+const FIELD_IDS = ['name', 'email', 'phone', 'city', 'batch', 'cgpa', 'college', 'github', 'linkedin', 'portfolio', 'expectedCtc', 'notice'];
 
 function setStatus(message, isError = false) {
   const el = document.getElementById('status');
@@ -64,6 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ['name', /\b(full[\s_-]?name|your name|candidate name|legal name)\b|^name$/i],
             ['linkedin', /\b(linkedin|linked[\s_-]?in)\b/i],
             ['github', /\b(github|git[\s_-]?hub|code profile)\b/i],
+            ['portfolio', /\b(portfolio|personal website|website|blog url)\b/i],
+            ['cgpa', /\b(cgpa|gpa|percentage|grade point)\b/i],
             ['batch', /\b(graduation year|passing year|batch|pass[\s_-]?out)\b/i],
             ['college', /\b(college|university|school|institution|institute)\b/i],
             ['expectedCtc', /\b(expected ctc|expected salary|compensation|desired salary|ctc)\b/i],
@@ -71,11 +73,19 @@ document.addEventListener('DOMContentLoaded', () => {
             ['city', /\b(current city|location|city|address)\b/i],
           ];
 
+          const normalizeUrl = (u) => {
+            if (!u) return '';
+            return u.startsWith('http') ? u : `https://${u}`;
+          };
+
           const parts = (prof.name || '').trim().split(/\s+/);
           const valueMap = {
             ...prof,
             firstName: parts[0] || prof.name || '',
             lastName: parts.slice(1).join(' '),
+            github: normalizeUrl(prof.github),
+            linkedin: normalizeUrl(prof.linkedin),
+            portfolio: normalizeUrl(prof.portfolio),
           };
 
           const setNativeValue = (el, val) => {
