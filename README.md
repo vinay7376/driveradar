@@ -57,6 +57,7 @@ pnpm dev           # Start at http://localhost:3000
 
 1. Copy `.env.example` → `.env.local` and set:
    - `DATABASE_URL` (PostgreSQL pooled URL)
+   - `AUTH_SECRET` (random string, **>= 32 chars** — signs HMAC-SHA256 `HttpOnly` session cookies; fails closed when unset)
    - `GEMINI_API_KEY` *(optional — enables live AI phrasing in `/api/tailor`)*
    - `NEXT_PUBLIC_SITE_URL` *(optional — defaults to `https://driveradar.in`)*
 2. Push schema and seed sample opportunities idempotently:
@@ -71,6 +72,9 @@ See [`src/db/README.md`](src/db/README.md) for schema details.
 | Method | Route | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service status & boolean DB/AI readiness flags (no secrets) |
+| `GET` | `/api/v1/opportunities` | Paginated, filterable opportunities (`postgres` when configured, `snapshot-fallback` otherwise) |
+| `GET`, `POST` | `/api/v1/applications` | Auth-gated (`401`), ownership-scoped tracker CRUD (`503` until `DATABASE_URL` is set) |
+| `PATCH`, `DELETE` | `/api/v1/applications/[id]` | Auth-gated (`401`), UUID-validated, ownership-scoped status/timeline/notes updates |
 | `GET` | `/api/ats-sync` | Live sync across 18 Greenhouse/Lever/Ashby boards (cached, rate-limited) |
 | `POST` | `/api/parse` | Parse raw WhatsApp/Telegram/JD text into structured opportunity |
 | `POST` | `/api/founder-post` | Validate & publish startup/walk-in quick-post with trap detection |
