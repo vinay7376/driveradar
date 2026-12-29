@@ -75,6 +75,10 @@ See [`src/db/README.md`](src/db/README.md) for schema details.
 | `GET` | `/api/v1/opportunities` | Paginated, filterable opportunities (`postgres` when configured, `snapshot-fallback` otherwise) |
 | `GET`, `POST` | `/api/v1/applications` | Auth-gated (`401`), ownership-scoped tracker CRUD (`503` until `DATABASE_URL` is set) |
 | `PATCH`, `DELETE` | `/api/v1/applications/[id]` | Auth-gated (`401`), UUID-validated, ownership-scoped status/timeline/notes updates |
+| `GET`, `PUT` | `/api/v1/profile` | Auth-gated (`401`), ownership-scoped Master Profile sync (`503` until `DATABASE_URL` is set) |
+| `POST` | `/api/v1/votes` | Auth-gated (`401`) community trust voting with unique-vote `409` guard |
+| `GET` | `/api/v1/auth/session` | Safe session status inspection (never returns raw tokens/secrets) |
+| `POST` | `/api/v1/auth/logout` | Clears `HttpOnly` session cookie (`Max-Age=0`) |
 | `GET` | `/api/ats-sync` | Live sync across 18 Greenhouse/Lever/Ashby boards (cached, rate-limited) |
 | `POST` | `/api/parse` | Parse raw WhatsApp/Telegram/JD text into structured opportunity |
 | `POST` | `/api/founder-post` | Validate & publish startup/walk-in quick-post with trap detection |
