@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Database, LogOut, ShieldCheck, User, X } from 'lucide-react';
 
@@ -7,6 +8,7 @@ interface SessionState {
   loading: boolean;
   authenticated: boolean;
   authConfigured: boolean;
+  supabaseAuthConfigured: boolean;
   dbConfigured: boolean;
   storageConfigured: boolean;
   aiProviderConfigured: boolean;
@@ -25,6 +27,7 @@ export function AuthModal({
     loading: true,
     authenticated: false,
     authConfigured: false,
+    supabaseAuthConfigured: false,
     dbConfigured: false,
     storageConfigured: false,
     aiProviderConfigured: false,
@@ -46,6 +49,7 @@ export function AuthModal({
         };
         const health = (healthRes.ok ? await healthRes.json() : {}) as {
           dbConfigured?: boolean;
+          supabaseAuthConfigured?: boolean;
           storageConfigured?: boolean;
           aiProviderConfigured?: boolean;
         };
@@ -54,6 +58,7 @@ export function AuthModal({
           loading: false,
           authenticated: Boolean(sess.authenticated),
           authConfigured: Boolean(sess.authConfigured),
+          supabaseAuthConfigured: Boolean(health.supabaseAuthConfigured),
           dbConfigured: Boolean(health.dbConfigured),
           storageConfigured: Boolean(health.storageConfigured),
           aiProviderConfigured: Boolean(health.aiProviderConfigured),
@@ -86,6 +91,7 @@ export function AuthModal({
   };
 
   const rows: Array<[string, boolean]> = [
+    ['Supabase Auth (@supabase/ssr)', state.supabaseAuthConfigured],
     ['Supabase PostgreSQL (DATABASE_URL)', state.dbConfigured],
     ['Session Signing (AUTH_SECRET)', state.authConfigured],
     ['Resume Storage (SUPABASE_URL)', state.storageConfigured],
@@ -171,7 +177,16 @@ export function AuthModal({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[var(--border)] flex justify-end">
+        <div className="pt-2 border-t border-[var(--border)] flex justify-end gap-2">
+          {!state.authenticated && (
+            <Link
+              href="/login"
+              onClick={onClose}
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/40 text-xs font-semibold"
+            >
+              Open Sign-In Page
+            </Link>
+          )}
           <button
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] text-xs font-semibold"
