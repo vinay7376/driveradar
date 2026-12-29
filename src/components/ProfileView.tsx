@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Copy, Plus, Upload, X, Zap } from 'lucide-react';
+import { CheckCircle2, Copy, Download, Plus, Trash2, Upload, X, Zap } from 'lucide-react';
 import { exportExtensionVaultPayload } from '@/lib/autofill-matcher';
 import { mergeParsedIntoProfile, parseResumeText, type ParsedResumeFields } from '@/lib/resume-parser';
 import type { MasterProfile, ProjectItem } from '@/lib/types';
@@ -10,6 +10,8 @@ interface ProfileViewProps {
   profile: MasterProfile;
   onUpdateProfile: (profile: MasterProfile) => void;
   onOpenAutofillPreview: () => void;
+  onExportData: () => void;
+  onDeleteAllData: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -17,6 +19,8 @@ export function ProfileView({
   profile,
   onUpdateProfile,
   onOpenAutofillPreview,
+  onExportData,
+  onDeleteAllData,
   onToast,
 }: ProfileViewProps) {
   const [draft, setDraft] = useState<MasterProfile>(profile);
@@ -485,6 +489,32 @@ export function ProfileView({
               + Add Project
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Privacy & Data Controls (DPDP Ready) */}
+      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <h3 className="text-sm font-semibold">Privacy & Data Controls (Local Mode)</h3>
+          <p className="text-[var(--fg-subtle)]">
+            Your Master Profile, tracker snapshots, and prep checklist stay in your browser. Export or wipe anytime (India DPDP-ready).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={onExportData}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] font-semibold transition"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export My Data (JSON)
+          </button>
+          <button
+            onClick={onDeleteAllData}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--danger)]/40 text-[var(--danger)] hover:bg-[var(--danger)]/10 font-semibold transition"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete All Local Data
+          </button>
         </div>
       </div>
     </div>

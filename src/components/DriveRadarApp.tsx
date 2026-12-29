@@ -449,6 +449,31 @@ export function DriveRadarApp() {
               profile={state.profile}
               onUpdateProfile={handleUpdateProfile}
               onOpenAutofillPreview={() => setAutofillJob(state.jobs[0])}
+              onExportData={() => {
+                const payload = {
+                  schemaVersion: 1,
+                  exportedAt: new Date().toISOString(),
+                  profile: state.profile,
+                  tracker: state.tracker,
+                  checklist: state.checklist,
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `driveradar-export-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Exported your profile, tracker & checklist as JSON.');
+              }}
+              onDeleteAllData={() => {
+                if (!window.confirm('Delete all locally stored DriveRadar profile, tracker, and checklist data?')) {
+                  return;
+                }
+                const fresh = resetAppState();
+                setState(fresh);
+                showToast('All local data cleared and reset to defaults.');
+              }}
               onToast={showToast}
             />
           )}
