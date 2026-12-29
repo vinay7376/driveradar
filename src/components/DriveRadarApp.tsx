@@ -20,6 +20,7 @@ import { deduplicateJobs } from '@/lib/ats-fetchers';
 import { computeJobMatch, computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
 import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
 import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
+import { AuthModal } from './AuthModal';
 import { FounderPostModal } from './FounderPostModal';
 import { HeatmapView } from './HeatmapView';
 import { AutofillModal, JobDetailModal, SmartPasteModal, SnapshotModal } from './Modals';
@@ -63,6 +64,7 @@ export function DriveRadarApp() {
   const [syncingAts, setSyncingAts] = useState(false);
   const [autofillJob, setAutofillJob] = useState<JobOpportunity | null>(null);
   const [snapshotEntry, setSnapshotEntry] = useState<TrackerEntry | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,10 +100,11 @@ export function DriveRadarApp() {
       else if (founderPostOpen) setFounderPostOpen(false);
       else if (autofillJob) setAutofillJob(null);
       else if (snapshotEntry) setSnapshotEntry(null);
+      else if (authOpen) setAuthOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detailJob, pasteOpen, founderPostOpen, autofillJob, snapshotEntry]);
+  }, [detailJob, pasteOpen, founderPostOpen, autofillJob, snapshotEntry, authOpen]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -371,6 +374,14 @@ export function DriveRadarApp() {
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
+              onClick={() => setAuthOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
+              title="Account & Cloud Readiness"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Account</span>
+            </button>
+            <button
               onClick={handleReset}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
               title="Reset Demo Data"
@@ -535,6 +546,9 @@ export function DriveRadarApp() {
           onUpdateNotes={handleUpdateTrackerNote}
           onClose={() => setSnapshotEntry(null)}
         />
+      )}
+      {authOpen && (
+        <AuthModal onClose={() => setAuthOpen(false)} onToast={showToast} />
       )}
 
       {/* Toast */}
