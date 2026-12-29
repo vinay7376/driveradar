@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "db:seed": "npx --yes tsx src/db/seed.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
