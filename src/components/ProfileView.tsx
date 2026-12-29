@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { CheckCircle2, Copy, Download, Plus, Trash2, Upload, X, Zap } from 'lucide-react';
 import { exportExtensionVaultPayload } from '@/lib/autofill-matcher';
@@ -497,7 +498,10 @@ export function ProfileView({
         <div>
           <h3 className="text-sm font-semibold">Privacy & Data Controls (Local Mode)</h3>
           <p className="text-[var(--fg-subtle)]">
-            Your Master Profile, tracker snapshots, and prep checklist stay in your browser. Export or wipe anytime (India DPDP-ready).
+            Your Master Profile, tracker snapshots, and prep checklist stay in your browser. Export or wipe anytime (India DPDP-ready).{' '}
+            <Link href="/privacy" className="text-[var(--brand)] hover:underline">Privacy Policy</Link>
+            {' · '}
+            <Link href="/terms" className="text-[var(--brand)] hover:underline">Terms</Link>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
