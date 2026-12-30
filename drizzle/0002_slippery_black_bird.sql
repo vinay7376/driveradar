@@ -1,0 +1,4 @@
+ALTER TABLE "applications" ADD CONSTRAINT "applications_match_score_range" CHECK ("applications"."match_score" >= 0 AND "applications"."match_score" <= 100);--> statement-breakpoint
+ALTER TABLE "candidate_profiles" ADD CONSTRAINT "candidate_profiles_cgpa_range" CHECK ("candidate_profiles"."cgpa_numeric" IS NULL OR ("candidate_profiles"."cgpa_numeric" >= 0 AND "candidate_profiles"."cgpa_numeric" <= 10));--> statement-breakpoint
+ALTER TABLE "opportunities" ADD CONSTRAINT "opportunities_min_cgpa_range" CHECK ("opportunities"."min_cgpa" IS NULL OR ("opportunities"."min_cgpa" >= 0 AND "opportunities"."min_cgpa" <= 10));--> statement-breakpoint
+ALTER TABLE "resume_documents" ADD CONSTRAINT "resume_documents_size_bounds" CHECK ("resume_documents"."size_bytes" > 0 AND "resume_documents"."size_bytes" <= 5242880);

@@ -15,6 +15,13 @@
       "when": 1798612908211,
       "tag": "0001_handy_viper",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798613297272,
+      "tag": "0002_slippery_black_bird",
+      "breakpoints": true
     }
   ]
 }

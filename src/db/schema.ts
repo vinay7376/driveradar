@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -37,25 +38,34 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const candidateProfiles = pgTable('candidate_profiles', {
-  userId: uuid('user_id')
-    .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  phone: text('phone').notNull().default(''),
-  city: text('city').notNull().default(''),
-  college: text('college').notNull().default(''),
-  branch: text('branch').notNull().default('CSE'),
-  batch: text('batch').notNull().default('2026'),
-  cgpaDisplay: text('cgpa_display').notNull().default(''),
-  cgpaNumeric: real('cgpa_numeric'),
-  github: text('github').notNull().default(''),
-  linkedin: text('linkedin').notNull().default(''),
-  portfolio: text('portfolio').notNull().default(''),
-  expectedCtc: text('expected_ctc').notNull().default(''),
-  notice: text('notice').notNull().default(''),
-  skills: jsonb('skills').$type<string[]>().notNull().default([]),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const candidateProfiles = pgTable(
+  'candidate_profiles',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull().default(''),
+    city: text('city').notNull().default(''),
+    college: text('college').notNull().default(''),
+    branch: text('branch').notNull().default('CSE'),
+    batch: text('batch').notNull().default('2026'),
+    cgpaDisplay: text('cgpa_display').notNull().default(''),
+    cgpaNumeric: real('cgpa_numeric'),
+    github: text('github').notNull().default(''),
+    linkedin: text('linkedin').notNull().default(''),
+    portfolio: text('portfolio').notNull().default(''),
+    expectedCtc: text('expected_ctc').notNull().default(''),
+    notice: text('notice').notNull().default(''),
+    skills: jsonb('skills').$type<string[]>().notNull().default([]),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'candidate_profiles_cgpa_range',
+      sql`${t.cgpaNumeric} IS NULL OR (${t.cgpaNumeric} >= 0 AND ${t.cgpaNumeric} <= 10)`
+    ),
+  ]
+);
 
 export const candidateProjects = pgTable(
   'candidate_projects',
@@ -87,7 +97,10 @@ export const resumeDocuments = pgTable(
     sha256: text('sha256').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('resume_documents_user_created_idx').on(t.userId, t.createdAt.desc())]
+  (t) => [
+    index('resume_documents_user_created_idx').on(t.userId, t.createdAt.desc()),
+    check('resume_documents_size_bounds', sql`${t.sizeBytes} > 0 AND ${t.sizeBytes} <= 5242880`),
+  ]
 );
 
 export const opportunities = pgTable(
@@ -135,6 +148,10 @@ export const opportunities = pgTable(
     index('opportunities_submitted_by_idx')
       .on(t.submittedByUserId)
       .where(sql`${t.submittedByUserId} IS NOT NULL`),
+    check(
+      'opportunities_min_cgpa_range',
+      sql`${t.minCgpa} IS NULL OR (${t.minCgpa} >= 0 AND ${t.minCgpa} <= 10)`
+    ),
   ]
 );
 
@@ -194,6 +211,7 @@ export const applications = pgTable(
     index('applications_opp_id_idx')
       .on(t.opportunityId)
       .where(sql`${t.opportunityId} IS NOT NULL`),
+    check('applications_match_score_range', sql`${t.matchScore} >= 0 AND ${t.matchScore} <= 100`),
   ]
 );
 
