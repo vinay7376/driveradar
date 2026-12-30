@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { getDb } from '../index';
 import { opportunities } from '../schema';
 import type { JobOpportunity } from '@/lib/types';
@@ -91,29 +91,42 @@ export async function listActiveOpportunities(limit = 100): Promise<JobOpportuni
   return rows.map((row) => opportunityRowToJob(row));
 }
 
+const UPSERT_BATCH_SIZE = 100;
+
 export async function upsertOpportunities(jobs: JobOpportunity[]): Promise<number> {
   if (jobs.length === 0) return 0;
-  const db = getDb();
-  let count = 0;
+
+  // Deduplicate by externalKey so Postgres never hits "cannot affect row a second time"
+  const deduped = new Map<string, OpportunityInsert>();
   for (const job of jobs) {
     const values = jobToOpportunityInsert(job);
+    const key = values.externalKey ?? `local:${job.id}`;
+    deduped.set(key, { ...values, externalKey: key });
+  }
+
+  const rows = Array.from(deduped.values());
+  const db = getDb();
+  const now = new Date();
+
+  for (let i = 0; i < rows.length; i += UPSERT_BATCH_SIZE) {
+    const chunk = rows.slice(i, i + UPSERT_BATCH_SIZE);
     await db
       .insert(opportunities)
-      .values(values)
+      .values(chunk)
       .onConflictDoUpdate({
         target: opportunities.externalKey,
         set: {
-          role: values.role,
-          applyUrl: values.applyUrl,
-          ctc: values.ctc,
-          skills: values.skills,
-          description: values.description,
+          role: sql`excluded.role`,
+          applyUrl: sql`excluded.apply_url`,
+          ctc: sql`excluded.ctc`,
+          skills: sql`excluded.skills`,
+          description: sql`excluded.description`,
           isExpired: false,
-          lastCheckedAt: new Date(),
-          updatedAt: new Date(),
+          lastCheckedAt: now,
+          updatedAt: now,
         },
       });
-    count += 1;
   }
-  return count;
+
+  return rows.length;
 }
