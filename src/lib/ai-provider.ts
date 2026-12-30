@@ -102,7 +102,7 @@ export async function generateTailoredPitch(
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 20000);
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
@@ -113,6 +113,9 @@ export async function generateTailoredPitch(
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: 'application/json',
+            thinkingConfig: {
+              thinkingLevel: 'MINIMAL',
+            },
           },
         }),
       }
