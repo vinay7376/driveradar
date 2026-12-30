@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { isDatabaseConfigured } from '@/db';
+import { upsertOpportunities } from '@/db/repositories/opportunities';
 import {
   deduplicateJobs,
   isFresherFriendlyTitle,
@@ -20,6 +22,8 @@ interface CachedAtsResponse {
     boardsHealthy: number;
     filteredOutSenior: number;
     syncedCount: number;
+    persistenceMode: 'postgres' | 'memory-only';
+    persistedCount: number;
     sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number; error?: string }>;
     jobs: JobOpportunity[];
     syncedAt: string;
@@ -155,6 +159,17 @@ export async function GET(request: Request) {
 
   const deduped = deduplicateJobs(fetched);
   const okBoards = sourceStatus.filter((s) => s.ok).length;
+  const dbActive = isDatabaseConfigured();
+  let persistedCount = 0;
+  let dbPersistWarning: string | undefined;
+
+  if (dbActive && deduped.length > 0) {
+    try {
+      persistedCount = await upsertOpportunities(deduped);
+    } catch {
+      dbPersistWarning = 'Database upsert skipped due to a transient error.';
+    }
+  }
 
   const payload = {
     ok: true as const,
@@ -163,12 +178,15 @@ export async function GET(request: Request) {
     boardsHealthy: okBoards,
     filteredOutSenior,
     syncedCount: deduped.length,
+    persistenceMode: dbActive ? ('postgres' as const) : ('memory-only' as const),
+    persistedCount,
+    ...(dbPersistWarning ? { dbPersistWarning } : {}),
     sourceStatus,
     jobs: deduped,
     syncedAt: new Date().toISOString(),
   };
 
-  if (okBoards > 0) {
+  if (okBoards > 0 && !dbPersistWarning) {
     cachedSync = { payload, storedAtMs: Date.now() };
   }
 
