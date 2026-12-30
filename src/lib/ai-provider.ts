@@ -139,7 +139,10 @@ export async function generateTailoredPitch(
       coldEmailBody: sanitizeUnverifiedClaims(parsed.coldEmailBody, blocked),
       blockedUnverifiedMentions: blocked,
     };
-  } catch {
+  } catch (err) {
+    // Log error class/status only (never the API key or request URL).
+    const reason = err instanceof Error ? err.message : 'Unknown error';
+    console.warn('[ai-provider] Gemini fallback to deterministic:', reason);
     // Fail safe to deterministic truthful engine so user flow never breaks.
     return {
       mode: 'deterministic',
