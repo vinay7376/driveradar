@@ -170,6 +170,7 @@ export const opportunityVotes = pgTable(
   },
   (t) => [
     uniqueIndex('opportunity_votes_unique_idx').on(t.opportunityId, t.userId, t.kind),
+    index('opportunity_votes_user_idx').on(t.userId),
   ]
 );
 

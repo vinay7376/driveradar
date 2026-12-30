@@ -1,0 +1,1 @@
+CREATE INDEX "opportunity_votes_user_idx" ON "opportunity_votes" USING btree ("user_id");
