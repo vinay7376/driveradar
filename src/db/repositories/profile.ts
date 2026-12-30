@@ -68,19 +68,12 @@ export function dbRowsToMasterProfile(
 
 export async function getUserMasterProfile(userId: string): Promise<MasterProfile | null> {
   const db = getDb();
-  const [user] = await db.select().from(users).where(eq(users.id, userId));
-  if (!user) return null;
-
-  const [profileRow] = await db
-    .select()
-    .from(candidateProfiles)
-    .where(eq(candidateProfiles.userId, userId));
-  if (!profileRow) return null;
-
-  const projectRows = await db
-    .select()
-    .from(candidateProjects)
-    .where(eq(candidateProjects.userId, userId));
+  const [[user], [profileRow], projectRows] = await Promise.all([
+    db.select().from(users).where(eq(users.id, userId)),
+    db.select().from(candidateProfiles).where(eq(candidateProfiles.userId, userId)),
+    db.select().from(candidateProjects).where(eq(candidateProjects.userId, userId)),
+  ]);
+  if (!user || !profileRow) return null;
 
   return dbRowsToMasterProfile(user.displayName, user.email, profileRow, projectRows);
 }

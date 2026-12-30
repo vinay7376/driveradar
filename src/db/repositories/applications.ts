@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { getDb } from '../index';
 import { applications, type TimelineEventRow } from '../schema';
 import type { TrackerEntry, TrackerStatus } from '@/lib/types';
@@ -65,13 +65,18 @@ export function appendTimelineEvent(
   return [...existing, next];
 }
 
-export async function listUserApplications(userId: string): Promise<TrackerEntry[]> {
+export async function listUserApplications(
+  userId: string,
+  limit = 200
+): Promise<TrackerEntry[]> {
+  const safeLimit = Math.max(1, Math.min(limit, 500));
   const db = getDb();
   const rows = await db
     .select()
     .from(applications)
     .where(eq(applications.userId, userId))
-    .orderBy(desc(applications.updatedAt));
+    .orderBy(desc(applications.updatedAt))
+    .limit(safeLimit);
   return rows.map(applicationRowToTrackerEntry);
 }
 
@@ -91,30 +96,38 @@ export async function updateUserApplication(
   patch: { status?: TrackerStatus; notes?: string; timelineNote?: string }
 ): Promise<TrackerEntry | null> {
   const db = getDb();
-  const [existing] = await db
-    .select()
-    .from(applications)
-    .where(and(eq(applications.id, applicationId), eq(applications.userId, userId)));
-  if (!existing) return null;
-
   const today = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
-  const nextTimeline =
-    patch.status && patch.status !== existing.status
-      ? appendTimelineEvent(existing.timeline, patch.status, today, patch.timelineNote)
-      : existing.timeline;
+
+  const timelineEvent: TimelineEventRow | null = patch.status
+    ? patch.timelineNote
+      ? { status: patch.status, date: today, note: patch.timelineNote }
+      : { status: patch.status, date: today }
+    : null;
+
+  const setFields: {
+    updatedAt: Date;
+    status?: TrackerStatus;
+    notes?: string;
+    timeline?: ReturnType<typeof sql<TimelineEventRow[]>>;
+  } = {
+    updatedAt: new Date(),
+  };
+
+  if (patch.status !== undefined && timelineEvent) {
+    setFields.status = patch.status;
+    setFields.timeline = sql<TimelineEventRow[]>`CASE WHEN ${applications.status} IS DISTINCT FROM ${patch.status}::tracker_status THEN ${applications.timeline} || ${JSON.stringify([timelineEvent])}::jsonb ELSE ${applications.timeline} END`;
+  }
+  if (patch.notes !== undefined) {
+    setFields.notes = patch.notes;
+  }
 
   const [updated] = await db
     .update(applications)
-    .set({
-      status: patch.status ?? existing.status,
-      notes: patch.notes ?? existing.notes,
-      timeline: nextTimeline,
-      updatedAt: new Date(),
-    })
+    .set(setFields)
     .where(and(eq(applications.id, applicationId), eq(applications.userId, userId)))
     .returning();
 
