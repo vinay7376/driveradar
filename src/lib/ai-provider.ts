@@ -98,11 +98,13 @@ export async function generateTailoredPitch(
     `SELECTED_PROJECTS: ${baseline.selectedProjects.map((p) => `${p.name} (${p.stack.join(', ')}): ${p.bullets.join(' ')}`).join(' || ')}`,
   ].join('\n');
 
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 9000);
+    const timeout = setTimeout(() => controller.abort(), 12000);
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -111,7 +113,6 @@ export async function generateTailoredPitch(
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseMimeType: 'application/json',
-            temperature: 0.3,
           },
         }),
       }
@@ -119,7 +120,7 @@ export async function generateTailoredPitch(
     clearTimeout(timeout);
 
     if (!res.ok) {
-      throw new Error(`Gemini HTTP ${res.status}`);
+      throw new Error(`Gemini HTTP ${res.status} (model=${model})`);
     }
 
     const payload = (await res.json()) as {
@@ -128,7 +129,12 @@ export async function generateTailoredPitch(
     const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) throw new Error('Empty Gemini response');
 
-    const parsed = GeminiJsonSchema.parse(JSON.parse(rawText));
+    const cleanedJson = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+    const parsed = GeminiJsonSchema.parse(JSON.parse(cleanedJson));
     const combined = `${parsed.summary}\n${parsed.coldEmailSubject}\n${parsed.coldEmailBody}`;
     const blocked = detectUnverifiedSkillMentions(combined, job, profile);
 
