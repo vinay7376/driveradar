@@ -17,6 +17,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { deduplicateJobs } from '@/lib/ats-fetchers';
+import {
+  fetchCloudBootstrap,
+  patchApplicationInCloud,
+  pushApplicationToCloud,
+  pushProfileToCloud,
+} from '@/lib/cloud-sync';
 import { computeJobMatch, computeProfileReadiness, isLikelyBpoTrap } from '@/lib/matcher';
 import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
 import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
@@ -65,6 +71,7 @@ export function DriveRadarApp() {
   const [autofillJob, setAutofillJob] = useState<JobOpportunity | null>(null);
   const [snapshotEntry, setSnapshotEntry] = useState<TrackerEntry | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [cloudAuthed, setCloudAuthed] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,6 +87,29 @@ export function DriveRadarApp() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    let active = true;
+    fetchCloudBootstrap().then((cloud) => {
+      if (!active) return;
+      if (cloud.authenticated) setCloudAuthed(true);
+      if (cloud.opportunities.length > 0 || cloud.profile || cloud.applications.length > 0) {
+        setState((prev) => ({
+          ...prev,
+          jobs:
+            cloud.opportunities.length > 0
+              ? deduplicateJobs([...cloud.opportunities, ...prev.jobs])
+              : prev.jobs,
+          profile: cloud.profile ?? prev.profile,
+          tracker: cloud.applications.length > 0 ? cloud.applications : prev.tracker,
+        }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [hydrated]);
 
   useEffect(() => {
     if (hydrated) saveAppState(state);
@@ -188,12 +218,16 @@ export function DriveRadarApp() {
 
   const handleUpdateProfile = (profile: MasterProfile) => {
     setState((prev) => ({ ...prev, profile }));
+    if (cloudAuthed) {
+      void pushProfileToCloud(profile);
+    }
   };
 
   const handleSaveSnapshot = (entry: TrackerEntry) => {
+    const exists = state.tracker.some((t) => t.jobId === entry.jobId);
     setState((prev) => {
-      const exists = prev.tracker.some((t) => t.jobId === entry.jobId);
-      if (exists) {
+      const already = prev.tracker.some((t) => t.jobId === entry.jobId);
+      if (already) {
         return {
           ...prev,
           tracker: prev.tracker.map((t) => (t.jobId === entry.jobId ? { ...entry, id: t.id } : t)),
@@ -201,8 +235,17 @@ export function DriveRadarApp() {
       }
       return { ...prev, tracker: [entry, ...prev.tracker] };
     });
+    if (cloudAuthed && !exists) {
+      void pushApplicationToCloud(entry).then((saved) => {
+        if (!saved) return;
+        setState((prev) => ({
+          ...prev,
+          tracker: prev.tracker.map((t) => (t.id === entry.id ? { ...t, id: saved.id } : t)),
+        }));
+      });
+    }
     showToast(
-      state.tracker.some((t) => t.jobId === entry.jobId)
+      exists
         ? `Updated existing Tracker entry for ${entry.company} (no duplicate created).`
         : `Saved snapshot for ${entry.company} in Tracker!`
     );
@@ -222,6 +265,9 @@ export function DriveRadarApp() {
         };
       }),
     }));
+    if (cloudAuthed) {
+      void patchApplicationInCloud(id, { status });
+    }
     showToast(`Moved application to "${status.toUpperCase()}"!`);
   };
 
@@ -231,6 +277,9 @@ export function DriveRadarApp() {
       tracker: prev.tracker.map((t) => (t.id === id ? { ...t, notes } : t)),
     }));
     setSnapshotEntry((curr) => (curr && curr.id === id ? { ...curr, notes } : curr));
+    if (cloudAuthed) {
+      void patchApplicationInCloud(id, { notes });
+    }
     showToast('Application notes saved.');
   };
 
@@ -271,7 +320,9 @@ export function DriveRadarApp() {
             </div>
             <div className="min-w-0">
               <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
-              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">Sprint 3 · Batch {state.profile.batch}</div>
+              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">
+                {cloudAuthed ? 'Cloud Synced' : 'Live Radar'} · Batch {state.profile.batch}
+              </div>
             </div>
           </div>
           <button
