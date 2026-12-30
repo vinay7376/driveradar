@@ -1,21 +1,23 @@
 import { NextResponse } from 'next/server';
 import { isDatabaseConfigured } from '@/db';
-import { listActiveOpportunities } from '@/db/repositories/opportunities';
+import { queryActiveOpportunities } from '@/db/repositories/opportunities';
 import { DEFAULT_JOBS } from '@/lib/data';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
-import { JobCategorySchema, type JobOpportunity } from '@/lib/types';
+import { JobCategorySchema, type JobCategory, type JobOpportunity } from '@/lib/types';
 
 function filterOpportunities(
   jobs: JobOpportunity[],
-  opts: { category?: string; city?: string; batch?: string; techOnly: boolean }
+  opts: { category?: JobCategory; city?: string; batch?: string; techOnly: boolean }
 ): JobOpportunity[] {
-  return jobs.filter((job) => {
-    if (opts.techOnly && !job.isTech) return false;
-    if (opts.category && job.category !== opts.category) return false;
-    if (opts.city && job.city.toLowerCase() !== opts.city.toLowerCase()) return false;
-    if (opts.batch && !job.batch.includes(opts.batch)) return false;
-    return true;
-  });
+  return jobs
+    .filter((job) => {
+      if (opts.techOnly && !job.isTech) return false;
+      if (opts.category && job.category !== opts.category) return false;
+      if (opts.city && job.city.toLowerCase() !== opts.city.toLowerCase()) return false;
+      if (opts.batch && !job.batch.includes(opts.batch)) return false;
+      return true;
+    })
+    .map((job) => (job.founderEmail ? { ...job, founderEmail: undefined } : job));
 }
 
 export async function GET(request: Request) {
@@ -35,11 +37,16 @@ export async function GET(request: Request) {
   const rawLimit = Number(url.searchParams.get('limit') ?? '20');
   const rawOffset = Number(url.searchParams.get('offset') ?? '0');
 
-  if (rawCategory && !JobCategorySchema.safeParse(rawCategory).success) {
-    return NextResponse.json(
-      { error: 'Invalid category. Expected startup, walkin, campus, or mnc.' },
-      { status: 400 }
-    );
+  let category: JobCategory | undefined;
+  if (rawCategory) {
+    const parsedCat = JobCategorySchema.safeParse(rawCategory);
+    if (!parsedCat.success) {
+      return NextResponse.json(
+        { error: 'Invalid category. Expected startup, walkin, campus, or mnc.' },
+        { status: 400 }
+      );
+    }
+    category = parsedCat.data;
   }
   if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100) {
     return NextResponse.json({ error: 'limit must be an integer between 1 and 100.' }, { status: 400 });
@@ -49,17 +56,34 @@ export async function GET(request: Request) {
   }
 
   const dbActive = isDatabaseConfigured();
-  const baseJobs = dbActive ? await listActiveOpportunities(rawLimit + rawOffset + 50) : DEFAULT_JOBS;
-  const filtered = filterOpportunities(baseJobs, { category: rawCategory, city, batch, techOnly });
-  const paged = filtered.slice(rawOffset, rawOffset + rawLimit);
+  let total: number;
+  let items: JobOpportunity[];
+
+  if (dbActive) {
+    const result = await queryActiveOpportunities({
+      category,
+      city,
+      batch,
+      techOnly,
+      limit: rawLimit,
+      offset: rawOffset,
+      includeFounderEmail: false,
+    });
+    total = result.total;
+    items = result.items;
+  } else {
+    const filtered = filterOpportunities(DEFAULT_JOBS, { category, city, batch, techOnly });
+    total = filtered.length;
+    items = filtered.slice(rawOffset, rawOffset + rawLimit);
+  }
 
   return NextResponse.json(
     {
       persistenceMode: dbActive ? 'postgres' : 'snapshot-fallback',
-      total: filtered.length,
+      total,
       limit: rawLimit,
       offset: rawOffset,
-      items: paged,
+      items,
     },
     { status: 200 }
   );

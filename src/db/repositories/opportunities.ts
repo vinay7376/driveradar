@@ -1,7 +1,7 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '../index';
 import { opportunities } from '../schema';
-import type { JobOpportunity } from '@/lib/types';
+import type { JobCategory, JobOpportunity } from '@/lib/types';
 
 export type OpportunityInsert = typeof opportunities.$inferInsert;
 export type OpportunityRow = typeof opportunities.$inferSelect;
@@ -48,7 +48,8 @@ export function formatRelativeAge(date: Date, now: Date = new Date()): string {
 
 export function opportunityRowToJob(
   row: OpportunityRow,
-  voteCounts = { active: 0, oa: 0, bpo: 0, closed: 0 }
+  voteCounts = { active: 0, oa: 0, bpo: 0, closed: 0 },
+  opts: { includeFounderEmail?: boolean } = {}
 ): JobOpportunity {
   return {
     id: row.id,
@@ -72,7 +73,7 @@ export function opportunityRowToJob(
     venue: row.venue ?? undefined,
     driveDate: row.driveDate ?? undefined,
     docs: row.docs ?? undefined,
-    founderEmail: row.founderEmail ?? undefined,
+    founderEmail: opts.includeFounderEmail ? (row.founderEmail ?? undefined) : undefined,
     isTech: row.isTech,
     skills: row.skills,
     description: row.description,
@@ -80,15 +81,66 @@ export function opportunityRowToJob(
   };
 }
 
-export async function listActiveOpportunities(limit = 100): Promise<JobOpportunity[]> {
+export interface OpportunityQueryOptions {
+  category?: JobCategory;
+  city?: string;
+  batch?: string;
+  techOnly?: boolean;
+  limit?: number;
+  offset?: number;
+  includeFounderEmail?: boolean;
+}
+
+export async function queryActiveOpportunities(
+  opts: OpportunityQueryOptions = {}
+): Promise<{ items: JobOpportunity[]; total: number }> {
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(opportunities)
-    .where(eq(opportunities.isExpired, false))
-    .orderBy(desc(opportunities.createdAt))
-    .limit(limit);
-  return rows.map((row) => opportunityRowToJob(row));
+  const safeLimit = Math.max(1, Math.min(opts.limit ?? 20, 100));
+  const safeOffset = Math.max(0, opts.offset ?? 0);
+
+  const conditions: SQL[] = [eq(opportunities.isExpired, false)];
+  if (opts.techOnly !== false) {
+    conditions.push(eq(opportunities.isTech, true));
+  }
+  if (opts.category) {
+    conditions.push(eq(opportunities.category, opts.category));
+  }
+  if (opts.city) {
+    conditions.push(ilike(opportunities.city, opts.city));
+  }
+  if (opts.batch) {
+    conditions.push(sql`${opportunities.batch} @> ${JSON.stringify([opts.batch])}::jsonb`);
+  }
+
+  const whereClause = and(...conditions);
+
+  const [rows, [totalRow]] = await Promise.all([
+    db
+      .select()
+      .from(opportunities)
+      .where(whereClause)
+      .orderBy(desc(opportunities.createdAt))
+      .limit(safeLimit)
+      .offset(safeOffset),
+    db.select({ value: count() }).from(opportunities).where(whereClause),
+  ]);
+
+  return {
+    items: rows.map((row) =>
+      opportunityRowToJob(row, undefined, { includeFounderEmail: opts.includeFounderEmail })
+    ),
+    total: Number(totalRow?.value ?? 0),
+  };
+}
+
+export async function listActiveOpportunities(limit = 100): Promise<JobOpportunity[]> {
+  const { items } = await queryActiveOpportunities({
+    limit,
+    offset: 0,
+    techOnly: false,
+    includeFounderEmail: false,
+  });
+  return items;
 }
 
 const UPSERT_BATCH_SIZE = 100;
