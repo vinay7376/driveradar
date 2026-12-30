@@ -8,6 +8,13 @@
       "when": 1798548549616,
       "tag": "0000_sparkling_shinobi_shaw",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798612908211,
+      "tag": "0001_handy_viper",
+      "breakpoints": true
     }
   ]
 }

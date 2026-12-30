@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -86,7 +87,7 @@ export const resumeDocuments = pgTable(
     sha256: text('sha256').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('resume_documents_user_idx').on(t.userId)]
+  (t) => [index('resume_documents_user_created_idx').on(t.userId, t.createdAt.desc())]
 );
 
 export const opportunities = pgTable(
@@ -125,7 +126,15 @@ export const opportunities = pgTable(
   },
   (t) => [
     index('opportunities_cat_city_idx').on(t.category, t.city),
-    index('opportunities_active_idx').on(t.isExpired, t.isTech),
+    index('opportunities_active_created_idx')
+      .on(t.createdAt.desc())
+      .where(sql`${t.isExpired} = false`),
+    index('opportunities_active_tech_cat_city_idx')
+      .on(t.category, t.city, t.createdAt.desc())
+      .where(sql`${t.isExpired} = false AND ${t.isTech} = true`),
+    index('opportunities_submitted_by_idx')
+      .on(t.submittedByUserId)
+      .where(sql`${t.submittedByUserId} IS NOT NULL`),
   ]
 );
 
@@ -144,7 +153,6 @@ export const opportunityVotes = pgTable(
   },
   (t) => [
     uniqueIndex('opportunity_votes_unique_idx').on(t.opportunityId, t.userId, t.kind),
-    index('opportunity_votes_opp_idx').on(t.opportunityId),
   ]
 );
 
@@ -182,6 +190,10 @@ export const applications = pgTable(
   (t) => [
     uniqueIndex('applications_user_opp_idx').on(t.userId, t.opportunityId),
     index('applications_user_status_idx').on(t.userId, t.status),
+    index('applications_user_updated_idx').on(t.userId, t.updatedAt.desc()),
+    index('applications_opp_id_idx')
+      .on(t.opportunityId)
+      .where(sql`${t.opportunityId} IS NOT NULL`),
   ]
 );
 
