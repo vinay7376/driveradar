@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isDatabaseConfigured } from '@/db';
 import { getUserMasterProfile, upsertUserProfile } from '@/db/repositories/profile';
+import { ensureAppUserExists } from '@/db/repositories/users';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { MasterProfileSchema } from '@/lib/types';
@@ -59,6 +60,7 @@ export async function PUT(request: Request) {
     );
   }
 
+  await ensureAppUserExists(session, parsed.data.name);
   await upsertUserProfile(session.userId, parsed.data);
   return NextResponse.json({ ok: true, profile: parsed.data }, { status: 200 });
 }

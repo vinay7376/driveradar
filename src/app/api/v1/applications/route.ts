@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isDatabaseConfigured } from '@/db';
 import { createUserApplication, listUserApplications } from '@/db/repositories/applications';
+import { ensureAppUserExists } from '@/db/repositories/users';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { TrackerEntrySchema } from '@/lib/types';
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    await ensureAppUserExists(session);
     const created = await createUserApplication(session.userId, parsed.data);
     return NextResponse.json({ item: created }, { status: 201 });
   } catch (err) {

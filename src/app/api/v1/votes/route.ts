@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, isDatabaseConfigured } from '@/db';
+import { ensureAppUserExists } from '@/db/repositories/users';
 import { opportunityVotes } from '@/db/schema';
 import { getAuthenticatedUser } from '@/lib/auth-user';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    await ensureAppUserExists(session);
     const db = getDb();
     await db.insert(opportunityVotes).values({
       opportunityId: parsed.data.opportunityId,
