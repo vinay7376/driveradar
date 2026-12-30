@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { isDatabaseConfigured } from '@/db';
 import { createUserApplication, listUserApplications } from '@/db/repositories/applications';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getAuthenticatedUser } from '@/lib/auth-user';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { TrackerEntrySchema } from '@/lib/types';
 
 export async function GET(request: Request) {
-  const session = getSessionFromRequest(request);
+  const session = await getAuthenticatedUser(request);
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const session = getSessionFromRequest(request);
+  const session = await getAuthenticatedUser(request);
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isDatabaseConfigured } from '@/db';
 import { deleteUserApplication, updateUserApplication } from '@/db/repositories/applications';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getAuthenticatedUser } from '@/lib/auth-user';
 import { TrackerStatusSchema } from '@/lib/types';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,7 +21,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = getSessionFromRequest(request);
+  const session = await getAuthenticatedUser(request);
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
@@ -62,7 +62,7 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = getSessionFromRequest(request);
+  const session = await getAuthenticatedUser(request);
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }

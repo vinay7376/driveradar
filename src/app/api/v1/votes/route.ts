@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getDb, isDatabaseConfigured } from '@/db';
 import { opportunityVotes } from '@/db/schema';
-import { getSessionFromRequest } from '@/lib/auth';
+import { getAuthenticatedUser } from '@/lib/auth-user';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { VoteKindSchema } from '@/lib/types';
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const session = getSessionFromRequest(request);
+  const session = await getAuthenticatedUser(request);
   if (!session) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
