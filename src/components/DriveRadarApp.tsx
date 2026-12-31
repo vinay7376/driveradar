@@ -312,15 +312,15 @@ export function DriveRadarApp() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg)] text-[var(--fg)]">
       {/* Sidebar */}
-      <aside className="lg:w-64 shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col">
-        <div className="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
+      <aside className="lg:w-64 shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col lg:sticky lg:top-0 lg:h-screen">
+        <div className="px-4 py-4 border-b border-[var(--border)] flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] flex items-center justify-center shrink-0">
-              <Radar className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-[var(--brand)] text-[var(--brand-fg)] flex items-center justify-center shrink-0 shadow-sm">
+              <Radar className="w-4.5 h-4.5" />
             </div>
             <div className="min-w-0">
               <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
-              <div className="text-xs text-[var(--fg-subtle)] leading-tight truncate">
+              <div className="text-[11px] text-[var(--fg-subtle)] leading-tight truncate mt-0.5">
                 {cloudAuthed ? 'Cloud Synced' : 'Live Radar'} · Batch {state.profile.batch}
               </div>
             </div>
@@ -334,28 +334,40 @@ export function DriveRadarApp() {
           </button>
         </div>
 
-        <nav className="flex lg:flex-col gap-1 p-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+        <nav className="flex lg:flex-col gap-1 p-2.5 overflow-x-auto no-scrollbar whitespace-nowrap">
           {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
             const active = view === key;
             return (
               <button
                 key={key}
                 onClick={() => setView(key)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition shrink-0 ${
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition shrink-0 ${
                   active
-                    ? 'bg-[var(--surface-muted)] text-[var(--fg)] font-semibold'
-                    : 'text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]/60 hover:text-[var(--fg)]'
+                    ? 'bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] font-semibold shadow-sm'
+                    : 'text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]/70 hover:text-[var(--fg)]'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{label}</span>
                 {key === 'radar' && (
-                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] font-mono tabular-nums">
+                  <span
+                    className={`ml-auto text-[11px] px-1.5 py-0.5 rounded-md font-mono tabular-nums ${
+                      active
+                        ? 'bg-[var(--surface)]/80 text-[var(--brand-soft-fg)]'
+                        : 'bg-[var(--bg)] border border-[var(--border)] text-[var(--fg-muted)]'
+                    }`}
+                  >
                     {techJobCount}
                   </span>
                 )}
                 {key === 'tracker' && (
-                  <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-[var(--bg)] border border-[var(--border)] font-mono tabular-nums">
+                  <span
+                    className={`ml-auto text-[11px] px-1.5 py-0.5 rounded-md font-mono tabular-nums ${
+                      active
+                        ? 'bg-[var(--surface)]/80 text-[var(--brand-soft-fg)]'
+                        : 'bg-[var(--bg)] border border-[var(--border)] text-[var(--fg-muted)]'
+                    }`}
+                  >
                     {state.tracker.length}
                   </span>
                 )}
@@ -365,31 +377,34 @@ export function DriveRadarApp() {
         </nav>
 
         <div className="hidden lg:block mt-auto p-3 border-t border-[var(--border)] space-y-2.5">
-          <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-2">
+          <div className="card-3d p-3.5 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium">Profile Ready</span>
-              <span className="font-mono font-semibold text-[var(--success)] tabular-nums">{readiness}%</span>
+              <span className="font-semibold">Profile Ready</span>
+              <span className="font-mono font-bold text-[var(--success)] tabular-nums">{readiness}%</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-[var(--surface-muted)] overflow-hidden">
-              <div className="h-full bg-[var(--success)] transition-all duration-300" style={{ width: `${readiness}%` }} />
+            <div className="w-full h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--success)] transition-all duration-500"
+                style={{ width: `${readiness}%` }}
+              />
             </div>
             <button
               onClick={() => setAutofillJob(state.jobs[0])}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:bg-[var(--surface-muted)] text-xs font-semibold transition"
             >
-              <Zap className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5 text-[var(--brand)]" />
               Test 1-Click Autofill
             </button>
           </div>
-          <div className="text-xs text-[var(--fg-subtle)] px-1 leading-snug">
-            Sprint 3 · 18 live ATS boards · real PDF export & MV3 ext.
+          <div className="text-[11px] text-[var(--fg-subtle)] px-1 leading-snug">
+            Live Radar · 18 ATS boards · Supabase Postgres &amp; MV3 ext.
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 flex flex-col">
-        <header className="px-4 sm:px-6 py-3.5 bg-[var(--surface)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <header className="glass-header sticky top-0 z-20 px-4 sm:px-6 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">{title}</h1>
             <p className="text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
@@ -398,14 +413,14 @@ export function DriveRadarApp() {
             <button
               onClick={handleSyncAts}
               disabled={syncingAts}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAts ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Sync ATS</span>
             </button>
             <button
               onClick={() => setFounderPostOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--brand)] text-[var(--brand)] bg-[var(--surface)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
             >
               <Rocket className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Founder Post</span>

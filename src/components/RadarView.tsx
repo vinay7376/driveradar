@@ -91,21 +91,41 @@ export function RadarView({
     <div className="space-y-5">
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-          <div className="text-xs font-medium text-[var(--fg-subtle)]">Verified Tech Live</div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1">{stats.live}</div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Verified Tech Live</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5">{stats.live}</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-          <div className="text-xs font-medium text-[var(--fg-subtle)]">Early Startups (3–50)</div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[var(--chart-2)]">{stats.startups}</div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Early Startups (3–50)</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--chart-2)]">{stats.startups}</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-[var(--chart-2)] flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
+          </div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-          <div className="text-xs font-medium text-[var(--fg-subtle)]">Walk-In Drives</div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[var(--success)]">{stats.walkins}</div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Walk-In Drives</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--success)]">{stats.walkins}</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[var(--success)] flex items-center justify-center shrink-0">
+            <MapPin className="w-5 h-5" />
+          </div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
-          <div className="text-xs font-medium text-[var(--fg-subtle)]">Est. Time Saved</div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1 text-[var(--brand)]">{stats.savedHours}h</div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Est. Time Saved</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--brand)]">{stats.savedHours}h</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[var(--warning)] flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" />
+          </div>
         </div>
       </div>
 
@@ -141,7 +161,7 @@ export function RadarView({
 
       {/* Filter Bar */}
       <div
-        className={`${showMobileFilters ? 'grid' : 'hidden sm:grid'} grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]`}
+        className={`${showMobileFilters ? 'grid' : 'hidden sm:grid'} card-elevated rounded-2xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3`}
       >
         <div className="lg:col-span-5 relative">
           <Search className="w-3.5 h-3.5 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -219,7 +239,7 @@ export function RadarView({
             return (
               <article
                 key={job.id}
-                className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-col gap-3 hover:border-[var(--brand)] transition"
+                className="card-3d rounded-2xl p-4 sm:p-5 flex flex-col gap-3"
               >
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-lg bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center font-bold text-xs shrink-0 text-[var(--fg)]">
