@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f8fafc;
+  --bg: #f3f6fa;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
+  --surface-muted: #ebf0f6;
   --sidebar: #ffffff;
-  --border: #e2e8f0;
-  --fg: #0f172a;
-  --fg-muted: #475569;
+  --border: #dde5ee;
+  --border-strong: #c5d1e0;
+  --fg: #0b1623;
+  --fg-muted: #3d4f63;
   --fg-subtle: #64748b;
   --brand: #0f766e;
-  --brand-hover: #115e59;
+  --brand-hover: #0d625c;
   --brand-fg: #ffffff;
   --brand-soft: #ccfbf1;
-  --brand-soft-fg: #115e59;
+  --brand-soft-fg: #0f5f59;
   --success: #059669;
   --warning: #d97706;
   --danger: #dc2626;
@@ -21,21 +22,26 @@
   --chart-2: #0284c7;
   --chart-3: #d97706;
   --chart-4: #475569;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.07);
+  --shadow-card-hover: 0 12px 28px -10px rgba(15, 118, 110, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  --shadow-elevated: 0 18px 40px -16px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  --glass-bg: rgba(255, 255, 255, 0.86);
 }
 
 .dark {
-  --bg: #0b1116;
-  --surface: #111a22;
-  --surface-muted: #182430;
-  --sidebar: #0e161d;
-  --border: #233140;
-  --fg: #f1f5f9;
-  --fg-muted: #cbd5e1;
-  --fg-subtle: #94a3b8;
+  --bg: #070d14;
+  --surface: #0f1823;
+  --surface-muted: #162332;
+  --sidebar: #0b121b;
+  --border: #1e2d3f;
+  --border-strong: #2c4159;
+  --fg: #eef3f8;
+  --fg-muted: #c2cfde;
+  --fg-subtle: #8ca0b5;
   --brand: #14b8a6;
   --brand-hover: #2dd4bf;
-  --brand-fg: #06211e;
-  --brand-soft: #133834;
+  --brand-fg: #04211d;
+  --brand-soft: #103230;
   --brand-soft-fg: #5eead4;
   --success: #34d399;
   --warning: #fbbf24;
@@ -44,6 +50,10 @@
   --chart-2: #38bdf8;
   --chart-3: #fbbf24;
   --chart-4: #94a3b8;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -8px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 16px 34px -12px rgba(20, 184, 166, 0.18), 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+  --shadow-elevated: 0 22px 48px -18px rgba(0, 0, 0, 0.72), 0 6px 18px -6px rgba(0, 0, 0, 0.5);
+  --glass-bg: rgba(15, 24, 35, 0.82);
 }
 
 @theme inline {
@@ -58,6 +68,10 @@
 html,
 body {
   background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--brand) 8%, transparent), transparent),
+    radial-gradient(ellipse 50% 35% at 95% 15%, color-mix(in srgb, var(--chart-2) 6%, transparent), transparent);
+  background-attachment: fixed;
   color: var(--fg);
   margin: 0;
   padding: 0;
@@ -69,6 +83,167 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Elevated & subtle 3D depth card system */
+.card-elevated {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.card-3d {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.card-3d:hover {
+  transform: perspective(1000px) translateY(-3px) rotateX(1.2deg);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-strong);
+}
+
+.glass-header {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* 3D Map stage toggle */
+.map-stage-perspective {
+  perspective: 1400px;
+}
+
+.map-frame {
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 500ms ease;
+  box-shadow: var(--shadow-elevated);
+}
+
+.map-frame-3d {
+  transform: rotateX(18deg) scale(0.97);
+  box-shadow: 0 32px 60px -20px rgba(15, 23, 42, 0.35), 0 12px 24px -10px rgba(15, 118, 110, 0.22);
+}
+
+/* Animated Radar Pin Markers for Leaflet */
+@keyframes dr-radar-ping {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0.75;
+  }
+  75%,
+  100% {
+    transform: translate(-50%, -50%) scale(2.15);
+    opacity: 0;
+  }
+}
+
+.dr-pin-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dr-pin-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: dr-radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.dr-pin-core {
+  position: relative;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11px;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32);
+  transition: transform 180ms ease;
+}
+
+.dr-pin-wrap:hover .dr-pin-core {
+  transform: scale(1.14);
+}
+
+.dr-pin-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--glass-bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+  pointer-events: none;
+}
+
+/* Seamless Leaflet UI theme integration */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: var(--surface-muted) !important;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-elevated) !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--surface) !important;
+}
+
+.leaflet-control-zoom a {
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+  border-color: var(--border) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--surface-muted) !important;
+}
+
+.leaflet-control-attribution {
+  background: var(--glass-bg) !important;
+  color: var(--fg-subtle) !important;
+  font-size: 9.5px !important;
+  border-top-left-radius: 6px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--brand) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-3d:hover,
+  .map-frame-3d {
+    transform: none;
+  }
+  .dr-pin-ring {
+    animation: none;
+  }
 }
 
 @media print {
