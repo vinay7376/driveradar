@@ -1,12 +1,26 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, Building2, IndianRupee, MapPin, TrendingUp, Users } from 'lucide-react';
 import { CITY_HUBS } from '@/lib/data';
 import { isLikelyBpoTrap } from '@/lib/matcher';
 import { cityToSlug } from '@/lib/seo-cities';
 import type { JobOpportunity } from '@/lib/types';
+
+const IndiaLeafletMap = dynamic(
+  () => import('./IndiaLeafletMap').then((mod) => mod.IndiaLeafletMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[390px] sm:h-[430px] rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] flex flex-col items-center justify-center gap-2 text-xs text-[var(--fg-subtle)]">
+        <MapPin className="w-6 h-6 text-[var(--brand)] animate-pulse" />
+        <span>Loading live interactive India map…</span>
+      </div>
+    ),
+  }
+);
 
 interface HeatmapViewProps {
   jobs: JobOpportunity[];
@@ -27,6 +41,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
         roles: hub.roles + cityJobs.length,
         walkins: hub.walkins + addedWalkins,
         startups: hub.startups + addedStartups,
+        liveCount: cityJobs.length,
       };
     });
   }, [jobs]);
@@ -35,6 +50,17 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
     () => liveCityHubs.find((c) => c.city === selectedCityName) ?? liveCityHubs[0],
     [liveCityHubs, selectedCityName]
   );
+
+  const totalLiveMetrics = useMemo(() => {
+    return liveCityHubs.reduce(
+      (acc, h) => ({
+        roles: acc.roles + h.roles,
+        walkins: acc.walkins + h.walkins,
+        startups: acc.startups + h.startups,
+      }),
+      { roles: 0, walkins: 0, startups: 0 }
+    );
+  }, [liveCityHubs]);
 
   const risingSkills = useMemo(() => {
     const counts = new Map<string, number>();
@@ -52,92 +78,86 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Stylized India Heatmap */}
-        <div className="lg:col-span-7 rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-col">
-          <div className="flex items-start justify-between gap-2 mb-3">
+      {/* Top 3D KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Total Tracked Roles</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5">{totalLiveMetrics.roles}</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Active Walk-In Drives</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--success)]">
+              {totalLiveMetrics.walkins}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[var(--success)] flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Early-Stage Startups</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--chart-2)]">
+              {totalLiveMetrics.startups}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-[var(--chart-2)] flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Top Fresher Hub</div>
+            <div className="text-xl font-bold mt-0.5 truncate">{liveCityHubs[0]?.city ?? 'Bengaluru'}</div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[var(--warning)] flex items-center justify-center shrink-0">
+            <IndianRupee className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Real India Map + Selected Hub Card */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <div className="xl:col-span-8 card-elevated rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold">India Fresher Hiring & Walk-In Heatmap</h2>
-              <p className="text-xs text-[var(--fg-subtle)]">
-                Click any hub to inspect live tech roles, walk-in drives & average fresher CTC.
+              <h2 className="text-base font-bold tracking-tight">Live India Hiring & Walk-In Radar Map</h2>
+              <p className="text-xs text-[var(--fg-subtle)] mt-0.5">
+                Zoom, pan, and click any pulsing hub marker to explore real fresher tech roles & walk-ins.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs text-[var(--fg-subtle)] whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full bg-[var(--chart-1)]" />
-              High Demand
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] text-[11px] font-semibold">
+              8 Metro Tech Hubs
             </span>
           </div>
 
-          <div className="flex-1 flex items-center justify-center bg-[var(--bg)] border border-[var(--border)] rounded-lg p-3 overflow-x-auto">
-            <svg viewBox="0 0 420 450" className="w-full max-w-[380px] h-auto select-none">
-              <path
-                d="M168 22 L195 28 L208 48 L200 72 L222 92 L245 110 L278 118 L315 128 L332 142 L322 158 L295 162 L278 188 L266 218 L244 252 L220 288 L200 328 L184 378 L168 418 L156 410 L146 368 L130 322 L114 282 L106 238 L86 210 L68 188 L88 168 L98 140 L122 124 L132 95 L146 68 L148 40 Z"
-                fill="var(--surface)"
-                stroke="var(--border)"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M295 162 L338 148 L368 136 L388 148 L380 172 L356 184 L338 176 L312 178 Z"
-                fill="var(--surface)"
-                stroke="var(--border)"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              {liveCityHubs.map((hub) => {
-                const isSelected = hub.city === selectedCityName;
-                const radius = Math.max(9, Math.min(20, Math.round(hub.roles / 10)));
-                const fill = isSelected
-                  ? 'var(--brand)'
-                  : hub.roles >= 120
-                    ? 'var(--chart-1)'
-                    : hub.roles >= 70
-                      ? 'var(--chart-2)'
-                      : 'var(--chart-3)';
-                const dx = hub.city === 'Mumbai' ? -14 : hub.city === 'Pune' ? 14 : hub.city === 'Chennai' ? 16 : 0;
-                const anchor = hub.city === 'Mumbai' ? 'end' : hub.city === 'Pune' ? 'start' : 'middle';
-                const ly =
-                  hub.y - radius - 6 + (hub.city === 'Pune' ? 18 : 0) + (hub.city === 'Chennai' ? 18 : 0);
-
-                return (
-                  <g
-                    key={hub.city}
-                    onClick={() => setSelectedCityName(hub.city)}
-                    className="cursor-pointer transition-opacity hover:opacity-90"
-                  >
-                    <circle cx={hub.x} cy={hub.y} r={radius + 8} fill={fill} opacity={isSelected ? 0.3 : 0.14} />
-                    <circle cx={hub.x} cy={hub.y} r={radius} fill={fill} stroke="var(--bg)" strokeWidth="2" />
-                    <text
-                      x={hub.x + dx}
-                      y={ly}
-                      textAnchor={anchor}
-                      fontSize="12"
-                      fontWeight={isSelected ? 700 : 500}
-                      fill="var(--fg)"
-                    >
-                      {hub.city.split(' ')[0]}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+          <IndiaLeafletMap
+            hubs={liveCityHubs}
+            selectedCityName={selectedCityName}
+            onSelectCity={setSelectedCityName}
+          />
         </div>
 
         {/* City Detail + Rising Skills */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3.5">
+        <div className="xl:col-span-4 space-y-4">
+          <div className="card-elevated rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="inline-flex items-center gap-1 text-xs text-[var(--fg-subtle)]">
-                  <MapPin className="w-3 h-3" />
-                  Selected Hub (Baseline + Live Radar)
+                <div className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-subtle)]">
+                  <MapPin className="w-3 h-3 text-[var(--brand)]" />
+                  Selected Tech Hub
                 </div>
-                <h3 className="text-lg font-bold mt-0.5">{selectedCity.city}</h3>
+                <h3 className="text-xl font-bold tracking-tight mt-0.5">{selectedCity.city}</h3>
               </div>
               <button
                 onClick={() => onExploreCity(selectedCity.city)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] text-xs font-semibold hover:bg-[var(--brand-hover)] transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--brand)] text-[var(--brand-fg)] text-xs font-semibold hover:bg-[var(--brand-hover)] shadow-sm transition"
               >
                 View Drives
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -145,33 +165,36 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
                 <div className="text-[var(--fg-subtle)]">Live Tech Roles</div>
                 <div className="text-lg font-bold font-mono tabular-nums mt-0.5">{selectedCity.roles}</div>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
                 <div className="text-[var(--fg-subtle)]">Walk-In Drives</div>
                 <div className="text-lg font-bold font-mono tabular-nums mt-0.5 text-[var(--success)]">
                   {selectedCity.walkins}
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
                 <div className="text-[var(--fg-subtle)]">Early Startups</div>
                 <div className="text-lg font-bold font-mono tabular-nums mt-0.5 text-[var(--chart-2)]">
                   {selectedCity.startups}
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+              <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
                 <div className="text-[var(--fg-subtle)]">Avg Fresher CTC</div>
                 <div className="text-lg font-bold font-mono tabular-nums mt-0.5">{selectedCity.avgCtc}</div>
               </div>
             </div>
 
             <div>
-              <div className="text-xs font-medium text-[var(--fg-subtle)] mb-1.5">Top Requested Skills</div>
+              <div className="text-xs font-medium text-[var(--fg-subtle)] mb-2">Top Requested Skills</div>
               <div className="flex flex-wrap gap-1.5">
                 {selectedCity.topSkills.map((s) => (
-                  <span key={s} className="px-2 py-0.5 rounded bg-[var(--surface-muted)] text-xs font-medium">
+                  <span
+                    key={s}
+                    className="px-2.5 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium"
+                  >
                     {s}
                   </span>
                 ))}
@@ -179,8 +202,8 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
             </div>
           </div>
 
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
-            <h3 className="text-sm font-semibold">Most Demanded Skills Across Live Feed</h3>
+          <div className="card-elevated rounded-2xl p-4 sm:p-5 space-y-3">
+            <h3 className="text-sm font-bold tracking-tight">Most Demanded Skills Across Live Feed</h3>
             <div className="space-y-2.5">
               {risingSkills.map(([skill, count], idx) => {
                 const width = Math.round((count / maxCount) * 100);
@@ -191,8 +214,11 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
                       <span className="font-medium">{skill}</span>
                       <span className="font-mono tabular-nums text-[var(--fg-subtle)]">{count} live JDs</span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-[var(--bg)] overflow-hidden">
-                      <div className="h-full rounded-full transition-all duration-300" style={{ width: `${width}%`, backgroundColor: barVar }} />
+                    <div className="w-full h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{ width: `${width}%`, backgroundColor: barVar }}
+                      />
                     </div>
                   </div>
                 );
@@ -203,9 +229,9 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
       </div>
 
       {/* Comparison Table */}
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 overflow-x-auto">
+      <div className="card-elevated rounded-2xl p-4 sm:p-5 overflow-x-auto">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-sm font-semibold">All Hiring Hubs Snapshot</h3>
+          <h3 className="text-sm font-bold tracking-tight">All Hiring Hubs Snapshot</h3>
           <Link href="/walk-ins" className="text-xs font-semibold text-[var(--brand)] hover:underline">
             Walk-Ins Directory →
           </Link>
@@ -213,48 +239,62 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
         <table className="w-full text-xs text-left min-w-[580px]">
           <thead className="text-[var(--fg-subtle)] border-b border-[var(--border)]">
             <tr>
-              <th className="py-2 pr-3 font-medium">City</th>
-              <th className="py-2 px-3 font-medium">Live Tech Roles</th>
-              <th className="py-2 px-3 font-medium">Walk-In Drives</th>
-              <th className="py-2 px-3 font-medium">Early Startups</th>
-              <th className="py-2 px-3 font-medium">Avg Fresher CTC</th>
-              <th className="py-2 pl-3 font-medium text-right">Action</th>
+              <th className="py-2.5 pr-3 font-medium">City</th>
+              <th className="py-2.5 px-3 font-medium">Live Tech Roles</th>
+              <th className="py-2.5 px-3 font-medium">Walk-In Drives</th>
+              <th className="py-2.5 px-3 font-medium">Early Startups</th>
+              <th className="py-2.5 px-3 font-medium">Avg Fresher CTC</th>
+              <th className="py-2.5 pl-3 font-medium text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border)]">
-            {liveCityHubs.map((hub) => (
-              <tr
-                key={hub.city}
-                onClick={() => setSelectedCityName(hub.city)}
-                className={`cursor-pointer hover:bg-[var(--surface-muted)]/60 transition ${
-                  hub.city === selectedCityName ? 'bg-[var(--surface-muted)]/40' : ''
-                }`}
-              >
-                <td className="py-2.5 pr-3 font-semibold">{hub.city}</td>
-                <td className="py-2.5 px-3 font-mono tabular-nums">{hub.roles}</td>
-                <td className="py-2.5 px-3 font-mono tabular-nums text-[var(--success)] font-medium">{hub.walkins}</td>
-                <td className="py-2.5 px-3 font-mono tabular-nums">{hub.startups}</td>
-                <td className="py-2.5 px-3 font-mono tabular-nums">{hub.avgCtc}</td>
-                <td className="py-2.5 pl-3 text-right whitespace-nowrap space-x-3">
-                  <Link
-                    href={`/city/${cityToSlug(hub.city)}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="text-[var(--fg-muted)] hover:text-[var(--fg)] hover:underline"
-                  >
-                    City Page
-                  </Link>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onExploreCity(hub.city);
-                    }}
-                    className="text-[var(--brand)] hover:underline font-medium"
-                  >
-                    Explore →
-                  </button>
-                </td>
-              </tr>
-            ))}
+            {liveCityHubs.map((hub) => {
+              const active = hub.city === selectedCityName;
+              return (
+                <tr
+                  key={hub.city}
+                  onClick={() => setSelectedCityName(hub.city)}
+                  className={`cursor-pointer hover:bg-[var(--surface-muted)]/60 transition ${
+                    active ? 'bg-[var(--brand-soft)]/35' : ''
+                  }`}
+                >
+                  <td className="py-2.5 pr-3 font-semibold">
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          active ? 'bg-[var(--brand)]' : 'bg-[var(--border-strong)]'
+                        }`}
+                      />
+                      {hub.city}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">{hub.roles}</td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums text-[var(--success)] font-semibold">
+                    {hub.walkins}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">{hub.startups}</td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">{hub.avgCtc}</td>
+                  <td className="py-2.5 pl-3 text-right whitespace-nowrap space-x-3">
+                    <Link
+                      href={`/city/${cityToSlug(hub.city)}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="text-[var(--fg-muted)] hover:text-[var(--fg)] hover:underline"
+                    >
+                      City Page
+                    </Link>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onExploreCity(hub.city);
+                      }}
+                      className="text-[var(--brand)] hover:underline font-semibold"
+                    >
+                      Explore →
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
