@@ -114,7 +114,7 @@ export async function generateTailoredPitch(
           generationConfig: {
             responseMimeType: 'application/json',
             thinkingConfig: {
-              thinkingLevel: 'MINIMAL',
+              thinkingLevel: 'minimal',
             },
           },
         }),
