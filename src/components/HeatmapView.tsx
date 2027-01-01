@@ -48,11 +48,20 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
       const cityJobs = activeJobs.filter((j) => matchesCityHub(j.city, hub.city));
       const walkins = cityJobs.filter((j) => j.category === 'walkin').length;
       const startups = cityJobs.filter((j) => j.category === 'startup').length;
+      const skillCounts = new Map<string, number>();
+      cityJobs.forEach((j) => {
+        j.skills.forEach((s) => skillCounts.set(s, (skillCounts.get(s) ?? 0) + 1));
+      });
+      const liveTopSkills = Array.from(skillCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([skill]) => skill);
       return {
         ...hub,
         roles: cityJobs.length,
         walkins,
         startups,
+        topSkills: liveTopSkills,
         liveCount: cityJobs.length,
       };
     });
@@ -199,23 +208,29 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
-                <div className="text-[var(--fg-subtle)]">Avg Fresher CTC</div>
+                <div className="text-[var(--fg-subtle)]">Est. Market CTC</div>
                 <div className="text-lg font-bold font-mono tabular-nums mt-0.5">{selectedCity.avgCtc}</div>
               </div>
             </div>
 
             <div>
-              <div className="text-xs font-medium text-[var(--fg-subtle)] mb-2">Top Requested Skills</div>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedCity.topSkills.map((s) => (
-                  <span
-                    key={s}
-                    className="px-2.5 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
+              <div className="text-xs font-medium text-[var(--fg-subtle)] mb-2">Live Skills Requested in {selectedCity.city}</div>
+              {selectedCity.topSkills.length === 0 ? (
+                <p className="text-xs text-[var(--fg-subtle)] italic">
+                  No live roles posted in {selectedCity.city} right now — check Remote roles!
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedCity.topSkills.map((s) => (
+                    <span
+                      key={s}
+                      className="px-2.5 py-1 rounded-lg bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -260,7 +275,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
               <th className="py-2.5 px-3 font-medium">Live Tech Roles</th>
               <th className="py-2.5 px-3 font-medium">Walk-In Drives</th>
               <th className="py-2.5 px-3 font-medium">Early Startups</th>
-              <th className="py-2.5 px-3 font-medium">Avg Fresher CTC</th>
+              <th className="py-2.5 px-3 font-medium">Est. Market CTC</th>
               <th className="py-2.5 pl-3 font-medium text-right">Action</th>
             </tr>
           </thead>
