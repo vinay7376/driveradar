@@ -39,9 +39,10 @@ function formatRelativeAge(iso?: string, fallback?: string): string {
 }
 
 function getCardSummary(job: JobOpportunity): string {
+  const escapedCompany = job.company.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const cleaned = (job.description ?? '')
     .replace(/\s+/g, ' ')
-    .replace(/^(about\s+(the\s+)?(role|company|us)\s*:?)/i, '')
+    .replace(new RegExp(`^about\\s+(?:the\\s+)?(?:role|company|us|team|${escapedCompany})\\s*:?\\s*`, 'i'), '')
     .trim();
   if (!cleaned || cleaned.length < 25) return '';
   return cleaned.length > 155 ? `${cleaned.slice(0, 152).trim()}…` : cleaned;

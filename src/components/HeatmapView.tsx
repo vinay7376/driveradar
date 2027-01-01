@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, Building2, IndianRupee, MapPin, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, Building2, Globe, MapPin, TrendingUp, Users } from 'lucide-react';
 import { CITY_HUBS } from '@/lib/data';
 import { isLikelyBpoTrap } from '@/lib/matcher';
 import { cityToSlug } from '@/lib/seo-cities';
@@ -143,7 +143,7 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
             </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[var(--warning)] flex items-center justify-center shrink-0">
-            <IndianRupee className="w-5 h-5" />
+            <Globe className="w-5 h-5" />
           </div>
         </div>
       </div>

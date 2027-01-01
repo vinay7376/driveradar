@@ -157,10 +157,12 @@ async function CompaniesDirectoryContent() {
                       <MapPin className="w-3 h-3" />
                       {c.cities.join(', ')}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Building2 className="w-3 h-3" />
-                      {c.workModes.join(' / ')}
-                    </span>
+                    {!(c.cities.length === 1 && c.workModes.length === 1 && c.cities[0].toLowerCase() === c.workModes[0].toLowerCase()) && (
+                      <span className="inline-flex items-center gap-1">
+                        <Building2 className="w-3 h-3" />
+                        {c.workModes.join(' / ')}
+                      </span>
+                    )}
                   </div>
 
                   <ul className="space-y-1 text-xs text-[var(--fg-muted)] border-t border-[var(--border)] pt-2.5">
