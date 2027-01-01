@@ -50,6 +50,7 @@ function getCardSummary(job: JobOpportunity): string {
 
 interface RadarViewProps {
   jobs: JobOpportunity[];
+  isLoading?: boolean;
   profile: MasterProfile;
   tracker: TrackerEntry[];
   userVotes: Record<string, VoteKind>;
@@ -73,6 +74,7 @@ const CATEGORY_TABS: Array<{ key: 'all' | JobCategory; label: string }> = [
 
 export function RadarView({
   jobs,
+  isLoading = false,
   profile,
   tracker,
   userVotes,
@@ -287,10 +289,16 @@ export function RadarView({
       {/* Results count bar */}
       <div className="flex items-center justify-between text-xs text-[var(--fg-subtle)] px-1">
         <span>
-          Showing <strong className="text-[var(--fg)] font-mono tabular-nums">{filteredJobs.length}</strong> live verified{' '}
-          {filteredJobs.length === 1 ? 'role' : 'roles'}
-          {initialCityFilter !== 'all' ? ` in ${initialCityFilter}` : ''}
-          {workMode !== 'all' ? ` · ${workMode}` : ''}
+          {isLoading && filteredJobs.length === 0 ? (
+            'Syncing verified live roles from 62 ATS boards…'
+          ) : (
+            <>
+              Showing <strong className="text-[var(--fg)] font-mono tabular-nums">{filteredJobs.length}</strong> live verified{' '}
+              {filteredJobs.length === 1 ? 'role' : 'roles'}
+              {initialCityFilter !== 'all' ? ` in ${initialCityFilter}` : ''}
+              {workMode !== 'all' ? ` · ${workMode}` : ''}
+            </>
+          )}
         </span>
         <span className="inline-flex items-center gap-1 text-[var(--success)] font-medium">
           <ShieldCheck className="w-3.5 h-3.5" />
@@ -299,7 +307,29 @@ export function RadarView({
       </div>
 
       {/* Job Cards Grid */}
-      {filteredJobs.length === 0 ? (
+      {isLoading && filteredJobs.length === 0 ? (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5" aria-busy="true" aria-label="Loading live opportunities">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="card-3d rounded-2xl p-5 space-y-3 animate-pulse">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-[var(--surface-muted)] shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-2/3 rounded bg-[var(--surface-muted)]" />
+                  <div className="h-3 w-1/2 rounded bg-[var(--surface-muted)]" />
+                </div>
+                <div className="h-6 w-10 rounded bg-[var(--surface-muted)]" />
+              </div>
+              <div className="flex gap-2">
+                <div className="h-5 w-20 rounded-full bg-[var(--surface-muted)]" />
+                <div className="h-5 w-24 rounded-full bg-[var(--surface-muted)]" />
+                <div className="h-5 w-16 rounded-full bg-[var(--surface-muted)]" />
+              </div>
+              <div className="h-3 w-full rounded bg-[var(--surface-muted)]" />
+              <div className="h-3 w-4/5 rounded bg-[var(--surface-muted)]" />
+            </div>
+          ))}
+        </div>
+      ) : filteredJobs.length === 0 ? (
         <div className="p-10 text-center rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2">
           <div className="text-sm font-semibold">No matching drives found</div>
           <p className="text-xs text-[var(--fg-subtle)]">

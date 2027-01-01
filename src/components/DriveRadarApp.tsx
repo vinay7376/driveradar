@@ -507,6 +507,7 @@ export function DriveRadarApp() {
           {view === 'radar' && (
             <RadarView
               jobs={state.jobs}
+              isLoading={syncingAts}
               profile={state.profile}
               tracker={state.tracker}
               userVotes={state.userVotes}
