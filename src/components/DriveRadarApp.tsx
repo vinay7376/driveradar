@@ -322,11 +322,27 @@ export function DriveRadarApp() {
     showToast(`"${skill}" moved to Verified Skills Matrix!`);
   };
 
+  const handleAddChecklist = (text: string) => {
+    setState((prev) => ({
+      ...prev,
+      checklist: [{ id: `chk_${Date.now()}`, text, done: false }, ...prev.checklist],
+    }));
+    showToast('Prep task added!');
+  };
+
   const handleToggleChecklist = (id: string) => {
     setState((prev) => ({
       ...prev,
       checklist: prev.checklist.map((item) => (item.id === id ? { ...item, done: !item.done } : item)),
     }));
+  };
+
+  const handleDeleteChecklist = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      checklist: prev.checklist.filter((item) => item.id !== id),
+    }));
+    showToast('Prep task removed.');
   };
 
   const handleReset = () => {
@@ -610,7 +626,9 @@ export function DriveRadarApp() {
               tracker={state.tracker}
               checklist={state.checklist}
               onLearnSkill={handleLearnSkill}
+              onAddChecklist={handleAddChecklist}
               onToggleChecklist={handleToggleChecklist}
+              onDeleteChecklist={handleDeleteChecklist}
             />
           )}
         </div>
