@@ -27,24 +27,41 @@ interface HeatmapViewProps {
   onExploreCity: (city: string) => void;
 }
 
+function matchesCityHub(jobCity: string, hubCity: string): boolean {
+  const j = jobCity.toLowerCase();
+  const h = hubCity.toLowerCase();
+  if (j === h) return true;
+  if (h === 'bengaluru') return j.includes('bengaluru') || j.includes('bangalore');
+  if (h === 'noida / ncr') {
+    return j.includes('noida') || j.includes('delhi') || j.includes('gurugram') || j.includes('gurgaon') || j.includes('ncr');
+  }
+  return j.includes(h);
+}
+
 export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
   const [selectedCityName, setSelectedCityName] = useState('Bengaluru');
 
+  const activeJobs = useMemo(() => jobs.filter((j) => !isLikelyBpoTrap(j)), [jobs]);
+
   const liveCityHubs = useMemo(() => {
-    const activeJobs = jobs.filter((j) => !isLikelyBpoTrap(j));
     return CITY_HUBS.map((hub) => {
-      const cityJobs = activeJobs.filter((j) => j.city === hub.city);
-      const addedWalkins = cityJobs.filter((j) => j.category === 'walkin').length;
-      const addedStartups = cityJobs.filter((j) => j.category === 'startup').length;
+      const cityJobs = activeJobs.filter((j) => matchesCityHub(j.city, hub.city));
+      const walkins = cityJobs.filter((j) => j.category === 'walkin').length;
+      const startups = cityJobs.filter((j) => j.category === 'startup').length;
       return {
         ...hub,
-        roles: hub.roles + cityJobs.length,
-        walkins: hub.walkins + addedWalkins,
-        startups: hub.startups + addedStartups,
+        roles: cityJobs.length,
+        walkins,
+        startups,
         liveCount: cityJobs.length,
       };
     });
-  }, [jobs]);
+  }, [activeJobs]);
+
+  const remoteCount = useMemo(
+    () => activeJobs.filter((j) => j.workMode === 'Remote' || j.city.toLowerCase().includes('remote')).length,
+    [activeJobs]
+  );
 
   const selectedCity = useMemo(
     () => liveCityHubs.find((c) => c.city === selectedCityName) ?? liveCityHubs[0],
@@ -52,15 +69,13 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
   );
 
   const totalLiveMetrics = useMemo(() => {
-    return liveCityHubs.reduce(
-      (acc, h) => ({
-        roles: acc.roles + h.roles,
-        walkins: acc.walkins + h.walkins,
-        startups: acc.startups + h.startups,
-      }),
-      { roles: 0, walkins: 0, startups: 0 }
-    );
-  }, [liveCityHubs]);
+    return {
+      roles: activeJobs.length,
+      walkins: activeJobs.filter((j) => j.category === 'walkin').length,
+      startups: activeJobs.filter((j) => j.category === 'startup').length,
+      remote: remoteCount,
+    };
+  }, [activeJobs, remoteCount]);
 
   const risingSkills = useMemo(() => {
     const counts = new Map<string, number>();
@@ -113,8 +128,10 @@ export function HeatmapView({ jobs, onExploreCity }: HeatmapViewProps) {
         </div>
         <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-medium text-[var(--fg-subtle)]">Top Fresher Hub</div>
-            <div className="text-xl font-bold mt-0.5 truncate">{liveCityHubs[0]?.city ?? 'Bengaluru'}</div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Remote Live Roles</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--brand)]">
+              {totalLiveMetrics.remote}
+            </div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[var(--warning)] flex items-center justify-center shrink-0">
             <IndianRupee className="w-5 h-5" />

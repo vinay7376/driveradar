@@ -31,10 +31,10 @@ const TILE_ATTR =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
 
 function hubColor(hub: LiveCityHub, isSelected: boolean): string {
-  if (isSelected) return '#0f766e';
-  if (hub.roles >= 120) return '#0d9488';
-  if (hub.roles >= 70) return '#0284c7';
-  return '#d97706';
+  if (isSelected) return '#2563eb';
+  if (hub.roles >= 5) return '#059669';
+  if (hub.roles >= 1) return '#0284c7';
+  return '#64748b';
 }
 
 function escapeHtml(text: string): string {
@@ -57,7 +57,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
   const tileRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
   const [isDark, setIsDark] = useState(false);
-  const [tilt3D, setTilt3D] = useState(true);
+  const [tilt3D, setTilt3D] = useState(false);
 
   useEffect(() => {
     const syncDark = () => setIsDark(document.documentElement.classList.contains('dark'));
@@ -90,7 +90,12 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
     tileRef.current = tile;
     markersRef.current = group;
 
+    const resizeTimer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+
     return () => {
+      window.clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
       tileRef.current = null;
@@ -125,8 +130,8 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
       const isSelected = hub.city === selectedCityName;
       const color = hubColor(hub, isSelected);
-      const size = Math.max(26, Math.min(40, Math.round(20 + hub.roles / 10)));
-      const ringSize = isSelected ? size + 26 : size + 16;
+      const size = Math.max(24, Math.min(40, 24 + hub.roles * 2));
+      const ringSize = isSelected ? size + 24 : hub.roles > 0 ? size + 16 : size + 6;
 
       const icon = L.divIcon({
         className: 'bg-transparent border-0',
@@ -171,16 +176,16 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3 text-[11px] text-[var(--fg-subtle)]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0d9488]" />
-            120+ High
+            <span className="w-2.5 h-2.5 rounded-full bg-[#059669]" />
+            5+ Live
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#0284c7]" />
-            70+ Strong
+            1–4 Live
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#d97706]" />
-            Rising
+            <span className="w-2.5 h-2.5 rounded-full bg-[#64748b]" />
+            0 Live
           </span>
         </div>
 
