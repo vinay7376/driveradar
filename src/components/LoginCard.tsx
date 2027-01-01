@@ -59,7 +59,12 @@ export function LoginCard({
         },
       });
       if (oauthError) {
-        setError(oauthError.message);
+        const msg = oauthError.message || '';
+        setError(
+          /not enabled|unsupported provider/i.test(msg)
+            ? 'Google Sign-In is not enabled in Supabase Dashboard yet. Use Email Magic Link below, or enable Google under Supabase → Auth → Providers.'
+            : msg
+        );
         setLoading(false);
       }
     } catch (err) {
@@ -92,7 +97,7 @@ export function LoginCard({
         <div className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5 text-xs text-[var(--fg-muted)]">
           <div className="font-semibold text-[var(--fg)]">Cloud Auth Setup Pending</div>
           <p className="leading-relaxed">
-            Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> on
+            Set <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> on
             Vercel (or <code>.env.local</code>) to enable live Google OAuth and Magic Link sign-in.
             Meanwhile, Local Mode continues working on{' '}
             <Link href="/" className="text-[var(--brand)] hover:underline">
@@ -102,13 +107,13 @@ export function LoginCard({
           </p>
         </div>
       ) : sent ? (
-        <div className="p-4 rounded-xl bg-[var(--success-soft)]/50 border border-[var(--success)]/30 space-y-1.5 text-xs">
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs">
           <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--success)]">
             <CheckCircle2 className="w-4 h-4" />
             Magic link sent!
           </div>
           <p className="text-[var(--fg-muted)]">
-            Check <strong>{email}</strong> and click the sign-in link to continue to DriveRadar.
+            Check <strong>{email}</strong> (and Spam folder) and click the sign-in link to continue to DriveRadar.
           </p>
         </div>
       ) : (

@@ -81,21 +81,22 @@ export function AuthModal({
 
   const handleLogout = async () => {
     try {
-      const res = await fetch('/api/v1/auth/logout', { method: 'POST' });
-      if (!res.ok) throw new Error('Logout failed');
+      await Promise.allSettled([
+        fetch('/auth/signout', { method: 'POST', redirect: 'manual' }),
+        fetch('/api/v1/auth/logout', { method: 'POST' }),
+      ]);
       setState((prev) => ({ ...prev, authenticated: false, user: null }));
-      onToast('Signed out and cleared session cookie.');
+      onToast('Signed out cleanly.');
     } catch {
       onToast('Could not complete sign-out request.');
     }
   };
 
   const rows: Array<[string, boolean]> = [
-    ['Supabase Auth (@supabase/ssr)', state.supabaseAuthConfigured],
+    ['Supabase Auth (Google + Magic Link)', state.supabaseAuthConfigured],
     ['Supabase PostgreSQL (DATABASE_URL)', state.dbConfigured],
-    ['Session Signing (AUTH_SECRET)', state.authConfigured],
-    ['Resume Storage (SUPABASE_URL)', state.storageConfigured],
-    ['Live AI Tailoring (GEMINI_API_KEY)', state.aiProviderConfigured],
+    ['Resume Storage (private bucket)', state.storageConfigured],
+    ['Live AI Tailoring (Gemini)', state.aiProviderConfigured],
   ];
 
   return (
