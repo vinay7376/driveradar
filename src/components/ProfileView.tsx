@@ -205,7 +205,7 @@ export function ProfileView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="card-elevated rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Fill Once, Reuse Everywhere</h2>
           <p className="text-xs text-[var(--fg-subtle)]">
@@ -239,7 +239,7 @@ export function ProfileView({
       </div>
 
       {/* Resume Import & Auto-Parse Card */}
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3 text-xs">
+      <div className="card-elevated rounded-2xl p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold">Quick Import: Resume → Master Profile</h3>
@@ -326,7 +326,7 @@ export function ProfileView({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Personal & Academic Info */}
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
+        <div className="card-elevated rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-semibold">Personal & Academic Details</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             {(
@@ -375,7 +375,7 @@ export function ProfileView({
         </div>
 
         {/* Verified Skills Matrix */}
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
+        <div className="card-elevated rounded-2xl p-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold">Verified Skills Matrix</h3>
             <p className="text-xs text-[var(--fg-subtle)]">
@@ -421,7 +421,7 @@ export function ProfileView({
         </div>
 
         {/* Master Experience / Projects Pool */}
-        <div className="lg:col-span-2 rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-4">
+        <div className="lg:col-span-2 card-elevated rounded-2xl p-4 space-y-4">
           <div>
             <h3 className="text-sm font-semibold">Master Projects & Experience Pool</h3>
             <p className="text-xs text-[var(--fg-subtle)]">
@@ -494,7 +494,7 @@ export function ProfileView({
       </div>
 
       {/* Privacy & Data Controls (DPDP Ready) */}
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="card-elevated rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div>
           <h3 className="text-sm font-semibold">Privacy & Data Controls (Local Mode)</h3>
           <p className="text-[var(--fg-subtle)]">

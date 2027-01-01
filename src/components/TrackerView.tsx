@@ -38,19 +38,19 @@ export function TrackerView({ tracker, onMoveStatus, onDelete, onOpenSnapshot }:
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3.5">
+        <div className="card-3d rounded-2xl p-3.5">
           <div className="text-xs text-[var(--fg-subtle)]">Total Tracked</div>
           <div className="text-xl font-bold font-mono tabular-nums mt-0.5">{total}</div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3.5">
+        <div className="card-3d rounded-2xl p-3.5">
           <div className="text-xs text-[var(--fg-subtle)]">Applied</div>
           <div className="text-xl font-bold font-mono tabular-nums mt-0.5 text-[var(--chart-2)]">{applied}</div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3.5">
+        <div className="card-3d rounded-2xl p-3.5">
           <div className="text-xs text-[var(--fg-subtle)]">OA / Interview / Offer</div>
           <div className="text-xl font-bold font-mono tabular-nums mt-0.5 text-[var(--success)]">{activeResponses}</div>
         </div>
-        <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3.5">
+        <div className="card-3d rounded-2xl p-3.5">
           <div className="text-xs text-[var(--fg-subtle)]">Positive Callback Rate</div>
           <div className="text-xl font-bold font-mono tabular-nums mt-0.5 text-[var(--warning)]">{callbackRate}%</div>
         </div>
@@ -64,7 +64,7 @@ export function TrackerView({ tracker, onMoveStatus, onDelete, onOpenSnapshot }:
             return (
               <div
                 key={col.key}
-                className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-3 space-y-2.5 min-h-[280px]"
+                className="card-elevated rounded-2xl p-3 space-y-2.5 min-h-[280px]"
               >
                 <div className="flex items-center justify-between text-xs font-semibold pb-2 border-b border-[var(--border)]">
                   <span>{col.label}</span>

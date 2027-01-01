@@ -56,7 +56,7 @@ export function TailorView({
 
   if (!activeJob || !tailored) {
     return (
-      <div className="p-8 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-center text-xs text-[var(--fg-subtle)]">
+      <div className="p-8 card-elevated rounded-2xl text-center text-xs text-[var(--fg-subtle)]">
         Add a tech opportunity in Live Radar first to tailor your resume.
       </div>
     );
@@ -161,7 +161,7 @@ export function TailorView({
   return (
     <div className="space-y-4">
       {/* Top Job Selector + Score Strip */}
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="card-elevated rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex-1 min-w-0">
           <label className="block text-xs text-[var(--fg-subtle)] mb-1">
             Target Opportunity (JD-Aligned Resume & Outreach)
@@ -201,7 +201,7 @@ export function TailorView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left Controls */}
         <div className="lg:col-span-5 space-y-3.5">
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4">
+          <div className="card-elevated rounded-2xl p-4">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--success)]">
                 <ShieldCheck className="w-4 h-4" />
@@ -226,7 +226,7 @@ export function TailorView({
             </p>
           </div>
 
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
+          <div className="card-elevated rounded-2xl p-4 space-y-3">
             <div>
               <div className="text-xs font-semibold mb-1.5">Matched Keywords (Verified)</div>
               <div className="flex flex-wrap gap-1.5">
@@ -257,7 +257,7 @@ export function TailorView({
             </div>
           </div>
 
-          <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-2.5">
+          <div className="card-elevated rounded-2xl p-4 space-y-2.5">
             <div className="text-xs font-semibold">Prioritize Verified Projects (Ranked by JD Fit)</div>
             {rankedProjects.map(({ project, relevanceCount }) => {
               const checked = selectedProjectIds.includes(project.id);
@@ -367,7 +367,7 @@ export function TailorView({
           </div>
 
           {outputTab === 'resume' && (
-            <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+            <div className="card-elevated rounded-2xl overflow-hidden">
               <div id="printable-resume" className="p-6 space-y-4 text-xs leading-relaxed">
                 <div className="border-b border-[var(--border)] pb-3 flex flex-wrap justify-between gap-2">
                   <div>
@@ -424,7 +424,7 @@ export function TailorView({
           )}
 
           {outputTab === 'email' && (
-            <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3 text-xs">
+            <div className="card-elevated rounded-2xl p-4 space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="p-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
                   <span className="text-[var(--fg-subtle)]">To: </span>
@@ -456,7 +456,7 @@ export function TailorView({
           )}
 
           {outputTab === 'qa' && (
-            <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-2.5 text-xs">
+            <div className="card-elevated rounded-2xl p-4 space-y-2.5 text-xs">
               {tailored.customQA.map((item) => (
                 <div key={item.question} className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
                   <div className="font-semibold mb-1">{item.question}</div>

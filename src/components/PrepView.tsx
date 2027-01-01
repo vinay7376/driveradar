@@ -27,7 +27,7 @@ export function PrepView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="card-elevated rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Stop Applying. Start Preparing.</h2>
           <p className="text-xs text-[var(--fg-subtle)]">
@@ -41,7 +41,7 @@ export function PrepView({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
+        <div className="lg:col-span-6 card-elevated rounded-2xl p-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold">Top Missing Skills Across Live Tech Roles</h3>
             <p className="text-xs text-[var(--fg-subtle)]">
@@ -85,7 +85,7 @@ export function PrepView({
           )}
         </div>
 
-        <div className="lg:col-span-6 rounded-xl bg-[var(--surface)] border border-[var(--border)] p-4 space-y-3">
+        <div className="lg:col-span-6 card-elevated rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-semibold">Focused Daily Prep Checklist</h3>
           <div className="space-y-2">
             {checklist.map((item) => (
