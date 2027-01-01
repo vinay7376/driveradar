@@ -190,8 +190,39 @@ body {
   background: var(--glass-bg);
   color: var(--fg);
   border: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.14);
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.22);
   pointer-events: none;
+}
+
+.dr-pin-label.dr-lbl-left {
+  top: 50%;
+  left: auto;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+
+.dr-pin-label.dr-lbl-right {
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+
+.dr-pin-label.dr-lbl-top {
+  top: auto;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.dr-pin-label.dr-lbl-bottom {
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Genuine dark-mode map tiles from OpenStreetMap (zero API key watermark) */
+.dr-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
 }
 
 /* Seamless Leaflet UI theme integration */

@@ -38,10 +38,6 @@ const ESRI_LABELS_URL =
 const ESRI_ATTR =
   'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Source: Esri, Maxar, Earthstar Geographics';
 
-const DARK_TILES_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const DARK_ATTR =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
-
 function hubColor(hub: LiveCityHub, isSelected: boolean): string {
   if (isSelected) return '#2563eb';
   if (hub.roles >= 5) return '#059669';
@@ -109,7 +105,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
     };
   }, []);
 
-  // Swap real basemap layer cleanly (Street / Satellite / Dark)
+  // Swap real basemap layer cleanly (Street / Satellite / Dark — zero API key watermarks)
   useEffect(() => {
     const baseGroup = baseLayerRef.current;
     if (!baseGroup) return;
@@ -121,19 +117,30 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
       L.tileLayer(ESRI_SAT_URL, { attribution: ESRI_ATTR, maxZoom: 18 }).addTo(baseGroup);
       L.tileLayer(ESRI_LABELS_URL, { maxZoom: 18, opacity: 0.92 }).addTo(baseGroup);
     } else {
-      L.tileLayer(DARK_TILES_URL, {
-        attribution: DARK_ATTR,
-        subdomains: 'abcd',
+      L.tileLayer(OSM_STREET_URL, {
+        attribution: OSM_ATTR,
         maxZoom: 19,
+        className: 'dr-dark-tiles',
       }).addTo(baseGroup);
     }
   }, [layerMode]);
 
-  // Render glowing animated radar markers for all hiring hubs
+  // Render glowing animated radar markers for all hiring hubs with non-overlapping radial labels
   useEffect(() => {
     const group = markersRef.current;
     if (!group) return;
     group.clearLayers();
+
+    const labelSide: Record<string, 'left' | 'right' | 'top' | 'bottom'> = {
+      'Noida / NCR': 'right',
+      Jaipur: 'left',
+      Indore: 'right',
+      Mumbai: 'left',
+      Pune: 'bottom',
+      Hyderabad: 'right',
+      Bengaluru: 'left',
+      Chennai: 'right',
+    };
 
     hubs.forEach((hub) => {
       const coords = CITY_COORDS[hub.city];
@@ -141,9 +148,10 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
       const isSelected = hub.city === selectedCityName;
       const color = hubColor(hub, isSelected);
-      const size = Math.max(24, Math.min(40, 24 + hub.roles * 2));
-      const ringSize = isSelected ? size + 24 : hub.roles > 0 ? size + 16 : size + 6;
+      const size = Math.max(22, Math.min(34, 22 + Math.round(hub.roles / 6)));
+      const ringSize = isSelected ? size + 20 : hub.roles > 0 ? size + 12 : size + 4;
       const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`;
+      const side = labelSide[hub.city] ?? 'bottom';
 
       const icon = L.divIcon({
         className: 'bg-transparent border-0',
@@ -153,18 +161,22 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
           <div class="dr-pin-wrap" style="width:${size}px;height:${size}px;">
             <span class="dr-pin-ring" style="width:${ringSize}px;height:${ringSize}px;background:${color};"></span>
             <span class="dr-pin-core" style="width:${size}px;height:${size}px;background:${color};">${hub.roles}</span>
-            <span class="dr-pin-label">${escapeHtml(hub.city.split(' ')[0])}</span>
+            <span class="dr-pin-label dr-lbl-${side}">${escapeHtml(hub.city.split(' ')[0])}</span>
           </div>
         `,
       });
 
-      const marker = L.marker(coords, { icon, title: hub.city });
+      const marker = L.marker(coords, {
+        icon,
+        title: hub.city,
+        zIndexOffset: isSelected ? 1000 : hub.roles > 0 ? 500 : 100,
+      });
       marker.bindPopup(
         `<div style="min-width:190px;font-size:12px;line-height:1.5;">
           <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">${escapeHtml(hub.city)}</div>
           <div><b>${hub.roles}</b> Live Tech Roles</div>
           <div style="color:#059669;font-weight:600;"><b>${hub.walkins}</b> Walk-In Drives</div>
-          <div><b>${hub.startups}</b> Early Startups · Avg <b>${escapeHtml(hub.avgCtc)}</b></div>
+          <div><b>${hub.startups}</b> Early Startups · Est. <b>${escapeHtml(hub.avgCtc)}</b></div>
           <a href="${gmapsUrl}" target="_blank" rel="noreferrer" style="display:inline-block;margin-top:6px;color:#2563eb;font-weight:600;text-decoration:none;">Open in Google Maps &rarr;</a>
         </div>`,
         { closeButton: false, offset: [0, -Math.round(size / 2)] }
