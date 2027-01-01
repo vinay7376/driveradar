@@ -210,13 +210,13 @@ export function TailorView({
               <button
                 onClick={handleAiPolish}
                 disabled={aiLoading}
-                className="px-2 py-1 rounded border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-xs font-medium disabled:opacity-60"
+                className="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] text-xs font-semibold disabled:opacity-60"
               >
-                {aiLoading ? 'Polishing...' : 'Run /api/tailor'}
+                {aiLoading ? 'Polishing...' : 'AI Polish'}
               </button>
             </div>
             <p className="text-xs text-[var(--fg-subtle)] leading-relaxed">
-              Only verified skills & projects from your Master Profile appear in the generated resume or cold email.
+              Only verified skills &amp; projects from your Master Profile appear in the generated resume or cold email.
               Missing JD keywords are strictly sent to your Prep Gap list — never fabricated.
               {activeOverride && (
                 <span className="block mt-1 font-mono text-[var(--brand)]">
@@ -237,7 +237,7 @@ export function TailorView({
                     </span>
                   ))
                 ) : (
-                  <span className="text-xs text-[var(--fg-subtle)]">Add verified skills in Master Profile.</span>
+                  <span className="text-xs text-[var(--fg-subtle)]">Add verified skills in Master Profile to match JD keywords.</span>
                 )}
               </div>
             </div>
@@ -259,31 +259,37 @@ export function TailorView({
 
           <div className="card-elevated rounded-2xl p-4 space-y-2.5">
             <div className="text-xs font-semibold">Prioritize Verified Projects (Ranked by JD Fit)</div>
-            {rankedProjects.map(({ project, relevanceCount }) => {
-              const checked = selectedProjectIds.includes(project.id);
-              return (
-                <label
-                  key={project.id}
-                  className={`flex items-start gap-2.5 p-2.5 rounded-lg bg-[var(--bg)] border cursor-pointer text-xs transition ${
-                    checked ? 'border-[var(--brand)]' : 'border-[var(--border)]'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleProject(project.id)}
-                    className="mt-0.5 accent-[var(--brand)]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-semibold">{project.name}</div>
-                    <div className="text-[var(--fg-subtle)] mt-0.5">
-                      {project.stack.join(' · ')} —{' '}
-                      <span className="text-[var(--success)] font-medium">{relevanceCount} match</span>
+            {rankedProjects.length === 0 ? (
+              <p className="text-xs text-[var(--fg-subtle)]">
+                No projects saved yet. Add your real GitHub / college projects in Master Profile to boost your ATS match score.
+              </p>
+            ) : (
+              rankedProjects.map(({ project, relevanceCount }) => {
+                const checked = selectedProjectIds.includes(project.id);
+                return (
+                  <label
+                    key={project.id}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-lg bg-[var(--bg)] border cursor-pointer text-xs transition ${
+                      checked ? 'border-[var(--brand)]' : 'border-[var(--border)]'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleProject(project.id)}
+                      className="mt-0.5 accent-[var(--brand)]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">{project.name}</div>
+                      <div className="text-[var(--fg-subtle)] mt-0.5">
+                        {project.stack.join(' · ')} —{' '}
+                        <span className="text-[var(--success)] font-medium">{relevanceCount} match</span>
+                      </div>
                     </div>
-                  </div>
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -396,7 +402,11 @@ export function TailorView({
 
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider mb-1">Technical Skills (JD-Prioritized)</h3>
-                  <p>{tailored.prioritizedSkills.join(' · ')}</p>
+                  <p className={tailored.prioritizedSkills.length > 0 ? '' : 'text-[var(--fg-subtle)]'}>
+                    {tailored.prioritizedSkills.length > 0
+                      ? tailored.prioritizedSkills.join(' · ')
+                      : 'Add your verified skills in Master Profile to populate this section.'}
+                  </p>
                 </div>
 
                 <div>

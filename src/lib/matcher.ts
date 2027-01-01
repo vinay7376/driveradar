@@ -94,7 +94,7 @@ export function buildTailoredOutput(
   const selectedProjects = profile.projects.filter((p) => selectedProjectIds.includes(p.id));
   const verifiedHighlight = match.matched.length > 0 ? match.matched : profile.skills.slice(0, 4);
 
-  const beforeScore = Math.max(30, match.score - 18);
+  const beforeScore = match.score === 0 ? 0 : Math.max(0, match.score - 10);
   const projectBonus = selectedProjects.length >= 2 ? 12 : selectedProjects.length === 1 ? 6 : 0;
   const afterScore = Math.min(96, Math.max(match.score, match.score + projectBonus));
 
