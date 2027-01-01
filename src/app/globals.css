@@ -1,59 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3f6fa;
+  --bg: #f6f7f9;
   --surface: #ffffff;
-  --surface-muted: #ebf0f6;
+  --surface-muted: #f0f2f5;
   --sidebar: #ffffff;
-  --border: #dde5ee;
-  --border-strong: #c5d1e0;
-  --fg: #0b1623;
-  --fg-muted: #3d4f63;
-  --fg-subtle: #64748b;
-  --brand: #0f766e;
-  --brand-hover: #0d625c;
+  --border: #e4e7ec;
+  --border-strong: #cdd3dc;
+  --fg: #09090b;
+  --fg-muted: #3f3f46;
+  --fg-subtle: #647080;
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
   --brand-fg: #ffffff;
-  --brand-soft: #ccfbf1;
-  --brand-soft-fg: #0f5f59;
+  --brand-soft: #eff6ff;
+  --brand-soft-fg: #1d4ed8;
   --success: #059669;
   --warning: #d97706;
   --danger: #dc2626;
-  --chart-1: #0f766e;
+  --chart-1: #2563eb;
   --chart-2: #0284c7;
-  --chart-3: #d97706;
-  --chart-4: #475569;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.07);
-  --shadow-card-hover: 0 12px 28px -10px rgba(15, 118, 110, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
-  --shadow-elevated: 0 18px 40px -16px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
-  --glass-bg: rgba(255, 255, 255, 0.86);
+  --chart-3: #10b981;
+  --chart-4: #f59e0b;
+  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 4px 14px -4px rgba(9, 9, 11, 0.05);
+  --shadow-card-hover: 0 14px 28px -12px rgba(37, 99, 235, 0.16), 0 4px 10px -2px rgba(9, 9, 11, 0.06);
+  --shadow-elevated: 0 18px 40px -16px rgba(9, 9, 11, 0.14), 0 4px 12px -4px rgba(9, 9, 11, 0.06);
+  --glass-bg: rgba(255, 255, 255, 0.88);
 }
 
 .dark {
-  --bg: #070d14;
-  --surface: #0f1823;
-  --surface-muted: #162332;
-  --sidebar: #0b121b;
-  --border: #1e2d3f;
-  --border-strong: #2c4159;
-  --fg: #eef3f8;
-  --fg-muted: #c2cfde;
-  --fg-subtle: #8ca0b5;
-  --brand: #14b8a6;
-  --brand-hover: #2dd4bf;
-  --brand-fg: #04211d;
-  --brand-soft: #103230;
-  --brand-soft-fg: #5eead4;
+  --bg: #09090b;
+  --surface: #111114;
+  --surface-muted: #1b1b20;
+  --sidebar: #0d0d10;
+  --border: #26262b;
+  --border-strong: #3a3a42;
+  --fg: #fafafa;
+  --fg-muted: #d4d4d8;
+  --fg-subtle: #a1a1aa;
+  --brand: #3b82f6;
+  --brand-hover: #60a5fa;
+  --brand-fg: #ffffff;
+  --brand-soft: rgba(59, 130, 246, 0.14);
+  --brand-soft-fg: #93c5fd;
   --success: #34d399;
   --warning: #fbbf24;
   --danger: #f87171;
-  --chart-1: #14b8a6;
+  --chart-1: #3b82f6;
   --chart-2: #38bdf8;
-  --chart-3: #fbbf24;
-  --chart-4: #94a3b8;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -8px rgba(0, 0, 0, 0.45);
-  --shadow-card-hover: 0 16px 34px -12px rgba(20, 184, 166, 0.18), 0 6px 16px -4px rgba(0, 0, 0, 0.55);
-  --shadow-elevated: 0 22px 48px -18px rgba(0, 0, 0, 0.72), 0 6px 18px -6px rgba(0, 0, 0, 0.5);
-  --glass-bg: rgba(15, 24, 35, 0.82);
+  --chart-3: #34d399;
+  --chart-4: #fbbf24;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.55);
+  --shadow-card-hover: 0 16px 34px -12px rgba(59, 130, 246, 0.22), 0 6px 16px -4px rgba(0, 0, 0, 0.65);
+  --shadow-elevated: 0 22px 48px -18px rgba(0, 0, 0, 0.78), 0 6px 18px -6px rgba(0, 0, 0, 0.55);
+  --glass-bg: rgba(17, 17, 20, 0.86);
 }
 
 @theme inline {
@@ -69,8 +69,7 @@ html,
 body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--brand) 8%, transparent), transparent),
-    radial-gradient(ellipse 50% 35% at 95% 15%, color-mix(in srgb, var(--chart-2) 6%, transparent), transparent);
+    radial-gradient(ellipse 75% 42% at 50% -12%, color-mix(in srgb, var(--brand) 7%, transparent), transparent);
   background-attachment: fixed;
   color: var(--fg);
   margin: 0;
@@ -85,28 +84,27 @@ body {
   scrollbar-width: none;
 }
 
-/* Elevated & subtle 3D depth card system */
+/* Crisp elevated & subtle hover-lift card system */
 .card-elevated {
   background-color: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
 }
 
 .card-3d {
   background-color: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
-  transform-style: preserve-3d;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
 }
 
 .card-3d:hover {
-  transform: perspective(1000px) translateY(-3px) rotateX(1.2deg);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
   border-color: var(--border-strong);
 }
@@ -117,26 +115,26 @@ body {
   -webkit-backdrop-filter: blur(12px);
 }
 
-/* 3D Map stage toggle */
+/* Optional 3D Map stage toggle */
 .map-stage-perspective {
   perspective: 1400px;
 }
 
 .map-frame {
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 500ms ease;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms ease;
   box-shadow: var(--shadow-elevated);
 }
 
 .map-frame-3d {
-  transform: rotateX(18deg) scale(0.97);
-  box-shadow: 0 32px 60px -20px rgba(15, 23, 42, 0.35), 0 12px 24px -10px rgba(15, 118, 110, 0.22);
+  transform: rotateX(16deg) scale(0.97);
+  box-shadow: 0 32px 60px -20px rgba(9, 9, 11, 0.35), 0 12px 24px -10px rgba(37, 99, 235, 0.22);
 }
 
 /* Animated Radar Pin Markers for Leaflet */
 @keyframes dr-radar-ping {
   0% {
     transform: translate(-50%, -50%) scale(0.6);
-    opacity: 0.75;
+    opacity: 0.72;
   }
   75%,
   100% {
@@ -171,7 +169,7 @@ body {
   font-size: 11px;
   color: #ffffff;
   border: 2.5px solid #ffffff;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32);
+  box-shadow: 0 6px 16px rgba(9, 9, 11, 0.35);
   transition: transform 180ms ease;
 }
 
@@ -192,7 +190,7 @@ body {
   background: var(--glass-bg);
   color: var(--fg);
   border: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.14);
   pointer-events: none;
 }
 
