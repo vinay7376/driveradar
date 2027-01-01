@@ -196,6 +196,12 @@ export function RadarView({
             Alerts / Digest
           </button>
           <Link
+            href="/roles"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium whitespace-nowrap transition"
+          >
+            Roles
+          </Link>
+          <Link
             href="/companies"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium whitespace-nowrap transition"
           >
