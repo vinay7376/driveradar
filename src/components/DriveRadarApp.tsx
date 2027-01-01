@@ -5,6 +5,7 @@ import {
   BarChart3,
   Columns3,
   FileText,
+  Mail,
   MapPin,
   Moon,
   Plus,
@@ -27,6 +28,7 @@ import { computeJobMatch, computeProfileReadiness, isLikelyBpoTrap } from '@/lib
 import { createInitialState, loadAppState, resetAppState, saveAppState } from '@/lib/storage';
 import type { AppState, JobOpportunity, MasterProfile, TrackerEntry, TrackerStatus, VoteKind } from '@/lib/types';
 import { AuthModal } from './AuthModal';
+import { EmailIntelView } from './EmailIntelView';
 import { FounderPostModal } from './FounderPostModal';
 import { HeatmapView } from './HeatmapView';
 import { AutofillModal, JobDetailModal, SmartPasteModal, SnapshotModal } from './Modals';
@@ -36,12 +38,13 @@ import { RadarView } from './RadarView';
 import { TailorView } from './TailorView';
 import { TrackerView } from './TrackerView';
 
-type ViewKey = 'radar' | 'heatmap' | 'tailor' | 'profile' | 'tracker' | 'prep';
+type ViewKey = 'radar' | 'heatmap' | 'tailor' | 'email' | 'profile' | 'tracker' | 'prep';
 
 const NAV_ITEMS: Array<{ key: ViewKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'radar', label: 'Live Radar', icon: Radar },
   { key: 'heatmap', label: 'City Hiring Map', icon: MapPin },
   { key: 'tailor', label: 'Resume Tailor', icon: FileText },
+  { key: 'email', label: 'Email Intel', icon: Mail },
   { key: 'profile', label: 'Master Profile', icon: User },
   { key: 'tracker', label: 'Tracker', icon: Columns3 },
   { key: 'prep', label: 'Skill Gaps & Prep', icon: BarChart3 },
@@ -49,9 +52,10 @@ const NAV_ITEMS: Array<{ key: ViewKey; label: string; icon: React.ComponentType<
 
 const VIEW_META: Record<ViewKey, [string, string]> = {
   radar: ['Live Opportunity Radar', 'Verified MNCs, early-stage startups, off-campus & tech walk-in drives.'],
-  heatmap: ['City Hiring Heatmap', 'Track top Indian fresher hiring cities, walk-in volume & skill spikes.'],
+  heatmap: ['City Hiring Heatmap', 'Real OpenStreetMap & Satellite map of Indian fresher tech hubs.'],
   tailor: ['Truthful Resume Tailor', 'Reorders real Master Profile facts to align with JDs — zero hallucination.'],
-  profile: ['Master Profile Vault', 'Fill once, reuse across portals, cold emails, and future Chrome Extension.'],
+  email: ['Email Intelligence', 'Extract OA/interview deadlines, safe links, Tracker status & reply drafts.'],
+  profile: ['Master Profile Vault', 'Fill once, reuse across portals, cold emails, and private cloud resume vault.'],
   tracker: ['Application Tracker & Snapshots', 'Every card stores the exact JD, resume summary & email you submitted.'],
   prep: ['Skill Gaps & Prep Hub', 'Turn hours saved from form-filling into focused DSA & project prep.'],
 };
@@ -542,6 +546,13 @@ export function DriveRadarApp() {
               selectedJobId={tailorJobId}
               onSelectJobId={setTailorJobId}
               onSaveSnapshot={handleSaveSnapshot}
+              onToast={showToast}
+            />
+          )}
+
+          {view === 'email' && (
+            <EmailIntelView
+              onSaveToTracker={handleSaveSnapshot}
               onToast={showToast}
             />
           )}

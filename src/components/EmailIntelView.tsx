@@ -1,0 +1,299 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  CalendarClock,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Mail,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
+import type { EmailCategory, EmailIntelResult } from '@/lib/email-intel';
+import type { TrackerEntry } from '@/lib/types';
+
+const CATEGORY_META: Record<EmailCategory, { label: string; badgeClass: string }> = {
+  oa_invite: {
+    label: 'OA / Coding Test',
+    badgeClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25',
+  },
+  interview_invite: {
+    label: 'Interview Invite',
+    badgeClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+  },
+  offer: {
+    label: 'Offer Letter',
+    badgeClass: 'bg-emerald-500/15 text-[var(--success)] border-emerald-500/35',
+  },
+  rejection: {
+    label: 'Application Update / Closed',
+    badgeClass: 'bg-red-500/10 text-[var(--danger)] border-red-500/25',
+  },
+  drive_announcement: {
+    label: 'Hiring / Walk-In Drive',
+    badgeClass: 'bg-amber-500/12 text-[var(--warning)] border-amber-500/25',
+  },
+  general: {
+    label: 'General Email',
+    badgeClass: 'bg-[var(--surface-muted)] text-[var(--fg-muted)] border-[var(--border)]',
+  },
+};
+
+export function EmailIntelView({
+  onSaveToTracker,
+  onToast,
+}: {
+  onSaveToTracker: (entry: TrackerEntry) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [from, setFrom] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<EmailIntelResult | null>(null);
+  const [draftReply, setDraftReply] = useState('');
+
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (body.trim().length < 10) {
+      setError('Paste at least 10 characters of the hiring email body.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/email-intel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: from.trim(), subject: subject.trim(), body: body.trim() }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        result?: EmailIntelResult;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.result) {
+        setError(data?.error ?? `Could not analyze email (HTTP ${res.status}).`);
+        return;
+      }
+      setResult(data.result);
+      setDraftReply(data.result.draftReply ?? '');
+      onToast(`Detected: ${CATEGORY_META[data.result.category].label}`);
+    } catch {
+      setError('Network error while calling /api/email-intel.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyDraft = async () => {
+    if (!draftReply.trim()) return;
+    try {
+      await navigator.clipboard.writeText(draftReply);
+      onToast('Reply draft copied — review before sending!');
+    } catch {
+      onToast('Could not copy automatically — select and copy the draft text.');
+    }
+  };
+
+  const handleTrackEmail = () => {
+    if (!result) return;
+    const today = new Date().toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    const entry: TrackerEntry = {
+      id: `t_email_${Date.now()}`,
+      jobId: `email_${Date.now()}`,
+      company: result.company ?? 'Unknown Company',
+      role: result.role ?? (subject.trim() || 'Hiring Update'),
+      status: result.suggestedTrackerStatus,
+      date: today,
+      matchScore: 0,
+      selectedProjectIds: [],
+      channel: 'Email Intelligence',
+      jdSnapshot: body.trim().slice(0, 1500),
+      emailSnapshot: draftReply.trim() || result.summary,
+      resumeSummarySnapshot: '',
+      notes: result.deadline ? `Deadline: ${result.deadline}` : undefined,
+      timeline: [{ status: result.suggestedTrackerStatus, date: today, note: result.summary }],
+    };
+    onSaveToTracker(entry);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="card-elevated rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">
+            <Mail className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold tracking-tight">Hiring Email Analyzer</h2>
+            <p className="text-xs text-[var(--fg-subtle)] mt-0.5">
+              Paste any OA invite, interview mail, offer, or rejection to extract deadlines, safe links, Tracker status &amp; an approval-required reply draft.
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] text-[11px] font-semibold">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Never Auto-Sends
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Input Form */}
+        <form onSubmit={handleAnalyze} className="lg:col-span-6 card-elevated rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-[var(--fg-muted)] font-medium">From (optional)</span>
+              <input
+                type="text"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                placeholder="talent@company.com"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:outline-none focus:border-[var(--brand)]"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[var(--fg-muted)] font-medium">Subject (optional)</span>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Online Assessment Link — SDE Intern"
+                className="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] focus:outline-none focus:border-[var(--brand)]"
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-[var(--fg-muted)] font-medium">Email Body</span>
+            <textarea
+              rows={9}
+              required
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Paste the full hiring email text here..."
+              className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] font-mono text-[11.5px] leading-relaxed focus:outline-none focus:border-[var(--brand)]"
+            />
+          </label>
+
+          {error && (
+            <div className="px-3 py-2 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 text-[var(--danger)]">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold shadow-sm transition disabled:opacity-60"
+          >
+            <Sparkles className="w-4 h-4" />
+            {loading ? 'Analyzing Email...' : 'Analyze Hiring Email'}
+          </button>
+        </form>
+
+        {/* Extracted Intelligence */}
+        <div className="lg:col-span-6 space-y-4">
+          {!result ? (
+            <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)] space-y-2">
+              <Mail className="w-7 h-7 mx-auto text-[var(--border-strong)]" />
+              <div className="font-semibold text-[var(--fg-muted)]">No email analyzed yet</div>
+              <p>Paste a hiring email on the left to extract category, deadline, safe links, and reply draft.</p>
+            </div>
+          ) : (
+            <div className="card-elevated rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
+                    CATEGORY_META[result.category].badgeClass
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {CATEGORY_META[result.category].label}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleTrackEmail}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Save to Tracker ({result.suggestedTrackerStatus.toUpperCase()})
+                </button>
+              </div>
+
+              <p className="text-[var(--fg-muted)] leading-relaxed">{result.summary}</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
+                  <div className="text-[var(--fg-subtle)]">Company</div>
+                  <div className="font-semibold mt-0.5 truncate">{result.company ?? '—'}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
+                  <div className="text-[var(--fg-subtle)]">Role</div>
+                  <div className="font-semibold mt-0.5 truncate">{result.role ?? '—'}</div>
+                </div>
+                <div className="p-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)]">
+                  <div className="text-[var(--fg-subtle)] inline-flex items-center gap-1">
+                    <CalendarClock className="w-3 h-3" />
+                    Deadline
+                  </div>
+                  <div className="font-semibold mt-0.5 truncate text-[var(--warning)]">
+                    {result.deadline ?? 'Not specified'}
+                  </div>
+                </div>
+              </div>
+
+              {result.actionLinks.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-semibold text-[var(--fg-muted)]">Safe Action Links</div>
+                  <div className="space-y-1">
+                    {result.actionLinks.map((url) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)] text-[var(--brand)] transition"
+                      >
+                        <span className="truncate">{url}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {draftReply && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--fg-muted)]">Reply Draft (Review before sending)</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDraft()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] font-semibold transition"
+                    >
+                      <Copy className="w-3 h-3" />
+                      Copy Draft
+                    </button>
+                  </div>
+                  <textarea
+                    rows={5}
+                    value={draftReply}
+                    onChange={(e) => setDraftReply(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] leading-relaxed focus:outline-none focus:border-[var(--brand)]"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
