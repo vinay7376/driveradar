@@ -62,7 +62,7 @@ export function DriveRadarApp() {
   const [dark, setDark] = useState(false);
   const [view, setView] = useState<ViewKey>('radar');
   const [cityFilter, setCityFilter] = useState('all');
-  const [tailorJobId, setTailorJobId] = useState('j1');
+  const [tailorJobId, setTailorJobId] = useState('');
 
   const [detailJob, setDetailJob] = useState<JobOpportunity | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -91,21 +91,45 @@ export function DriveRadarApp() {
   useEffect(() => {
     if (!hydrated) return;
     let active = true;
-    fetchCloudBootstrap().then((cloud) => {
-      if (!active) return;
-      if (cloud.authenticated) setCloudAuthed(true);
-      if (cloud.opportunities.length > 0 || cloud.profile || cloud.applications.length > 0) {
-        setState((prev) => ({
-          ...prev,
-          jobs:
-            cloud.opportunities.length > 0
-              ? deduplicateJobs([...cloud.opportunities, ...prev.jobs])
-              : prev.jobs,
-          profile: cloud.profile ?? prev.profile,
-          tracker: cloud.applications.length > 0 ? cloud.applications : prev.tracker,
-        }));
-      }
-    });
+    Promise.resolve()
+      .then(() => {
+        if (active) setSyncingAts(true);
+        return fetchCloudBootstrap();
+      })
+      .then(async (cloud) => {
+        if (!active) return;
+        if (cloud.authenticated) setCloudAuthed(true);
+
+        let realJobs = cloud.opportunities;
+        if (realJobs.length === 0) {
+          try {
+            const res = await fetch('/api/ats-sync');
+            const atsData = (await res.json()) as { liveReachable?: boolean; jobs?: JobOpportunity[] };
+            if (atsData.liveReachable && Array.isArray(atsData.jobs) && atsData.jobs.length > 0) {
+              realJobs = atsData.jobs;
+            }
+          } catch {
+            // Keep whatever user-parsed jobs are already saved locally
+          }
+        }
+
+        if (!active) return;
+        setState((prev) => {
+          const mergedJobs = realJobs.length > 0 ? deduplicateJobs([...realJobs, ...prev.jobs]) : prev.jobs;
+          if (mergedJobs.length > 0) {
+            setTailorJobId((curr) => (curr && mergedJobs.some((j) => j.id === curr) ? curr : mergedJobs[0].id));
+          }
+          return {
+            ...prev,
+            jobs: mergedJobs,
+            profile: cloud.profile ?? prev.profile,
+            tracker: cloud.applications.length > 0 ? cloud.applications : prev.tracker,
+          };
+        });
+      })
+      .finally(() => {
+        if (active) setSyncingAts(false);
+      });
     return () => {
       active = false;
     };
@@ -389,8 +413,9 @@ export function DriveRadarApp() {
               />
             </div>
             <button
-              onClick={() => setAutofillJob(state.jobs[0])}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:bg-[var(--surface-muted)] text-xs font-semibold transition"
+              onClick={() => state.jobs[0] && setAutofillJob(state.jobs[0])}
+              disabled={!state.jobs[0]}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:bg-[var(--surface-muted)] text-xs font-semibold transition disabled:opacity-50"
             >
               <Zap className="w-3.5 h-3.5 text-[var(--brand)]" />
               Test 1-Click Autofill

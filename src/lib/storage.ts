@@ -1,12 +1,25 @@
 import { DEFAULT_CHECKLIST, DEFAULT_JOBS, DEFAULT_PROFILE, DEFAULT_TRACKER } from './data';
-import type { AppState } from './types';
+import type { AppState, JobOpportunity } from './types';
 
 export const STORAGE_KEY = 'driveradar_app_state_v1';
+
+const DEMO_JOB_IDS = new Set(DEFAULT_JOBS.map((j) => j.id));
+
+/**
+ * Strips legacy demo fixture jobs while preserving real live ATS/Postgres jobs
+ * and any user-parsed/founder-submitted opportunities.
+ */
+export function filterRealJobsOnly(jobs: JobOpportunity[]): JobOpportunity[] {
+  return jobs.filter((job) => {
+    if (job.externalKey && job.externalKey.trim().length > 0) return true;
+    return !DEMO_JOB_IDS.has(job.id);
+  });
+}
 
 export function createInitialState(): AppState {
   return {
     profile: structuredClone(DEFAULT_PROFILE),
-    jobs: structuredClone(DEFAULT_JOBS),
+    jobs: [],
     tracker: structuredClone(DEFAULT_TRACKER),
     checklist: structuredClone(DEFAULT_CHECKLIST),
     userVotes: {},
@@ -14,9 +27,8 @@ export function createInitialState(): AppState {
 }
 
 /**
- * Local storage repository driver for Sprint 1.
- * Later, swap loadAppState / saveAppState with PostgreSQL (Drizzle) or Firestore API calls
- * without touching UI or domain engines.
+ * Browser-local persistence driver. Live jobs are always hydrated from
+ * PostgreSQL (/api/v1/opportunities) and public ATS boards (/api/ats-sync).
  */
 export function loadAppState(): AppState {
   if (typeof window === 'undefined') return createInitialState();
@@ -29,7 +41,7 @@ export function loadAppState(): AppState {
     }
     return {
       profile: parsed.profile,
-      jobs: parsed.jobs,
+      jobs: filterRealJobsOnly(parsed.jobs),
       tracker: parsed.tracker,
       checklist: Array.isArray(parsed.checklist) ? parsed.checklist : structuredClone(DEFAULT_CHECKLIST),
       userVotes: parsed.userVotes ?? {},
