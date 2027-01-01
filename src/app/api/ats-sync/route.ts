@@ -40,33 +40,84 @@ interface SourceSpec {
   slug: string;
 }
 
-// Verified live public ATS boards (probed Dec 28, 2026 — structured JSON APIs only).
+export const maxDuration = 60;
+
+// Verified live public ATS boards (probed Jan 1, 2027 — HTTP 200 structured JSON APIs with active India/Remote roles).
 const PUBLIC_BOARDS: SourceSpec[] = [
-  // India-heavy product companies & unicorns (Greenhouse + Lever)
+  // India-first product companies, fintechs & AI startups
   { company: 'Razorpay', provider: 'greenhouse', slug: 'razorpaysoftwareprivatelimited' },
+  { company: 'Groww', provider: 'greenhouse', slug: 'groww' },
+  { company: 'InMobi', provider: 'greenhouse', slug: 'inmobi' },
+  { company: 'Druva', provider: 'greenhouse', slug: 'druva' },
+  { company: 'HighRadius', provider: 'greenhouse', slug: 'highradius' },
   { company: 'CRED', provider: 'lever', slug: 'cred' },
   { company: 'Meesho', provider: 'lever', slug: 'meesho' },
   { company: 'Zeta', provider: 'lever', slug: 'zeta' },
   { company: 'Paytm', provider: 'lever', slug: 'paytm' },
   { company: 'Hevo Data', provider: 'lever', slug: 'hevodata' },
+  { company: 'FamPay', provider: 'lever', slug: 'fampay' },
+  { company: 'Pocket FM', provider: 'lever', slug: 'pocketfm' },
+  { company: 'Sarvam AI', provider: 'ashby', slug: 'sarvam' },
+  { company: 'Composio', provider: 'ashby', slug: 'composio' },
+  // Global tech & MNCs with major India engineering hubs
+  { company: 'Stripe', provider: 'greenhouse', slug: 'stripe' },
+  { company: 'Databricks', provider: 'greenhouse', slug: 'databricks' },
+  { company: 'Datadog', provider: 'greenhouse', slug: 'datadog' },
+  { company: 'MongoDB', provider: 'greenhouse', slug: 'mongodb' },
   { company: 'Rubrik', provider: 'greenhouse', slug: 'rubrik' },
   { company: 'Zscaler', provider: 'greenhouse', slug: 'zscaler' },
-  { company: 'Stripe', provider: 'greenhouse', slug: 'stripe' },
-  { company: 'Datadog', provider: 'greenhouse', slug: 'datadog' },
+  { company: 'Twilio', provider: 'greenhouse', slug: 'twilio' },
+  { company: 'Okta', provider: 'greenhouse', slug: 'okta' },
   { company: 'Coinbase', provider: 'greenhouse', slug: 'coinbase' },
   { company: 'Cloudflare', provider: 'greenhouse', slug: 'cloudflare' },
   { company: 'GitLab', provider: 'greenhouse', slug: 'gitlab' },
-  // Global remote-friendly devtool/AI startups (Ashby)
+  { company: 'Airbnb', provider: 'greenhouse', slug: 'airbnb' },
+  { company: 'Elastic', provider: 'greenhouse', slug: 'elastic' },
+  { company: 'Samsara', provider: 'greenhouse', slug: 'samsara' },
+  { company: 'Affirm', provider: 'greenhouse', slug: 'affirm' },
+  { company: 'Reddit', provider: 'greenhouse', slug: 'reddit' },
+  { company: 'Pinterest', provider: 'greenhouse', slug: 'pinterest' },
+  { company: 'Dropbox', provider: 'greenhouse', slug: 'dropbox' },
+  { company: 'Toast', provider: 'greenhouse', slug: 'toast' },
+  { company: 'Gusto', provider: 'greenhouse', slug: 'gusto' },
+  { company: 'Instacart', provider: 'greenhouse', slug: 'instacart' },
+  { company: 'Figma', provider: 'greenhouse', slug: 'figma' },
+  { company: 'Robinhood', provider: 'greenhouse', slug: 'robinhood' },
+  { company: 'Grafana Labs', provider: 'greenhouse', slug: 'grafanalabs' },
+  { company: 'Algolia', provider: 'greenhouse', slug: 'algolia' },
+  { company: 'LaunchDarkly', provider: 'greenhouse', slug: 'launchdarkly' },
+  { company: 'Glean', provider: 'greenhouse', slug: 'gleanwork' },
+  { company: 'Anthropic', provider: 'greenhouse', slug: 'anthropic' },
+  { company: 'Vercel', provider: 'greenhouse', slug: 'vercel' },
+  { company: 'Mercury', provider: 'greenhouse', slug: 'mercury' },
+  { company: 'Honeycomb', provider: 'greenhouse', slug: 'honeycomb' },
+  // High-growth remote devtool & AI startups (Ashby)
   { company: 'Supabase', provider: 'ashby', slug: 'supabase' },
   { company: 'PostHog', provider: 'ashby', slug: 'posthog' },
   { company: 'Resend', provider: 'ashby', slug: 'resend' },
   { company: 'Linear', provider: 'ashby', slug: 'linear' },
   { company: 'Vanta', provider: 'ashby', slug: 'vanta' },
+  { company: 'Notion', provider: 'ashby', slug: 'notion' },
+  { company: 'ClickHouse', provider: 'ashby', slug: 'clickhouse' },
+  { company: 'Cohere', provider: 'ashby', slug: 'cohere' },
+  { company: 'Perplexity', provider: 'ashby', slug: 'perplexity' },
+  { company: 'LangChain', provider: 'ashby', slug: 'langchain' },
+  { company: 'Ramp', provider: 'ashby', slug: 'ramp' },
+  { company: 'Replit', provider: 'ashby', slug: 'replit' },
+  { company: 'Render', provider: 'ashby', slug: 'render' },
+  { company: 'ElevenLabs', provider: 'ashby', slug: 'elevenlabs' },
+  { company: 'Sierra', provider: 'ashby', slug: 'sierra' },
+  { company: 'Decagon', provider: 'ashby', slug: 'decagon' },
+  { company: 'E2B', provider: 'ashby', slug: 'e2b' },
 ];
 
-const INDIA_OR_REMOTE_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|remote)\b/i;
+const INDIA_CITY_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|delhi|ncr|kolkata|ahmedabad|indore|jaipur|kochi)\b/i;
+const INDIA_OR_REMOTE_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|delhi|ncr|kolkata|ahmedabad|indore|jaipur|kochi|remote)\b/i;
 
-async function fetchWithTimeout(url: string, ms = 8000): Promise<Response> {
+const PER_BOARD_LIMIT = 15;
+const FETCH_BATCH_SIZE = 10;
+
+async function fetchWithTimeout(url: string, ms = 6500): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -74,6 +125,14 @@ async function fetchWithTimeout(url: string, ms = 8000): Promise<Response> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+function prioritizeIndia<T>(items: T[], getText: (item: T) => string): T[] {
+  return [...items].sort((a, b) => {
+    const aIndia = INDIA_CITY_RE.test(getText(a)) ? 1 : 0;
+    const bIndia = INDIA_CITY_RE.test(getText(b)) ? 1 : 0;
+    return bIndia - aIndia;
+  });
 }
 
 export async function GET(request: Request) {
@@ -98,64 +157,75 @@ export async function GET(request: Request) {
   const sourceStatus: Array<{ company: string; provider: string; ok: boolean; count: number; error?: string }> = [];
   let filteredOutSenior = 0;
 
-  await Promise.all(
-    PUBLIC_BOARDS.map(async (board) => {
-      try {
-        if (board.provider === 'greenhouse') {
-          const res = await fetchWithTimeout(
-            `https://boards-api.greenhouse.io/v1/boards/${board.slug}/jobs?content=true`
-          );
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = (await res.json()) as { jobs?: GreenhouseJob[] };
-          const regional = (data.jobs ?? []).filter((j) =>
-            INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location?.name ?? ''}`)
-          );
-          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.title));
-          filteredOutSenior += regional.filter(
-            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
-          ).length;
-          const jobs = fresher.slice(0, 4).map((j) => normalizeGreenhouseJob(board.company, j));
-          fetched.push(...jobs);
-          sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
-        } else if (board.provider === 'lever') {
-          const res = await fetchWithTimeout(
-            `https://api.lever.co/v0/postings/${board.slug}?mode=json`
-          );
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = (await res.json()) as LeverPosting[];
-          const regional = (Array.isArray(data) ? data : []).filter((j) =>
-            INDIA_OR_REMOTE_RE.test(`${j.text} ${j.categories?.location ?? ''}`)
-          );
-          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.text));
-          filteredOutSenior += regional.filter(
-            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.text) && !isFresherFriendlyTitle(j.text)
-          ).length;
-          const jobs = fresher.slice(0, 4).map((j) => normalizeLeverPosting(board.company, j));
-          fetched.push(...jobs);
-          sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
-        } else {
-          const res = await fetchWithTimeout(
-            `https://api.ashbyhq.com/posting-api/job-board/${board.slug}`
-          );
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = (await res.json()) as { jobs?: AshbyJob[] };
-          const regional = (data.jobs ?? []).filter(
-            (j) => j.isRemote || INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location ?? ''}`)
-          );
-          const fresher = regional.filter((j) => isFresherFriendlyTitle(j.title));
-          filteredOutSenior += regional.filter(
-            (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
-          ).length;
-          const jobs = fresher.slice(0, 3).map((j) => normalizeAshbyJob(board.company, j));
-          fetched.push(...jobs);
-          sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
-        }
-      } catch (err) {
-        const error = err instanceof Error ? err.message : 'Request failed';
-        sourceStatus.push({ company: board.company, provider: board.provider, ok: false, count: 0, error });
+  const fetchBoard = async (board: SourceSpec) => {
+    try {
+      if (board.provider === 'greenhouse') {
+        const res = await fetchWithTimeout(
+          `https://boards-api.greenhouse.io/v1/boards/${board.slug}/jobs?content=true`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { jobs?: GreenhouseJob[] };
+        const regional = (data.jobs ?? []).filter((j) =>
+          INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location?.name ?? ''}`)
+        );
+        const fresher = prioritizeIndia(
+          regional.filter((j) => isFresherFriendlyTitle(j.title)),
+          (j) => `${j.title} ${j.location?.name ?? ''}`
+        );
+        filteredOutSenior += regional.filter(
+          (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
+        ).length;
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map((j) => normalizeGreenhouseJob(board.company, j));
+        fetched.push(...jobs);
+        sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
+      } else if (board.provider === 'lever') {
+        const res = await fetchWithTimeout(
+          `https://api.lever.co/v0/postings/${board.slug}?mode=json`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as LeverPosting[];
+        const regional = (Array.isArray(data) ? data : []).filter((j) =>
+          INDIA_OR_REMOTE_RE.test(`${j.text} ${j.categories?.location ?? ''}`)
+        );
+        const fresher = prioritizeIndia(
+          regional.filter((j) => isFresherFriendlyTitle(j.text)),
+          (j) => `${j.text} ${j.categories?.location ?? ''}`
+        );
+        filteredOutSenior += regional.filter(
+          (j) => /\b(engineer|developer|software|sde)\b/i.test(j.text) && !isFresherFriendlyTitle(j.text)
+        ).length;
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map((j) => normalizeLeverPosting(board.company, j));
+        fetched.push(...jobs);
+        sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
+      } else {
+        const res = await fetchWithTimeout(
+          `https://api.ashbyhq.com/posting-api/job-board/${board.slug}`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { jobs?: AshbyJob[] };
+        const regional = (data.jobs ?? []).filter(
+          (j) => j.isRemote || INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location ?? ''}`)
+        );
+        const fresher = prioritizeIndia(
+          regional.filter((j) => isFresherFriendlyTitle(j.title)),
+          (j) => `${j.title} ${j.location ?? ''}`
+        );
+        filteredOutSenior += regional.filter(
+          (j) => /\b(engineer|developer|software|sde)\b/i.test(j.title) && !isFresherFriendlyTitle(j.title)
+        ).length;
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map((j) => normalizeAshbyJob(board.company, j));
+        fetched.push(...jobs);
+        sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
       }
-    })
-  );
+    } catch (err) {
+      const error = err instanceof Error ? err.message : 'Request failed';
+      sourceStatus.push({ company: board.company, provider: board.provider, ok: false, count: 0, error });
+    }
+  };
+
+  for (let i = 0; i < PUBLIC_BOARDS.length; i += FETCH_BATCH_SIZE) {
+    await Promise.all(PUBLIC_BOARDS.slice(i, i + FETCH_BATCH_SIZE).map(fetchBoard));
+  }
 
   const deduped = deduplicateJobs(fetched);
   const okBoards = sourceStatus.filter((s) => s.ok).length;
