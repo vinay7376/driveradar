@@ -6,6 +6,7 @@ import { CheckCircle2, Copy, Download, Plus, Trash2, Upload, X, Zap } from 'luci
 import { exportExtensionVaultPayload } from '@/lib/autofill-matcher';
 import { mergeParsedIntoProfile, parseResumeText, type ParsedResumeFields } from '@/lib/resume-parser';
 import type { MasterProfile, ProjectItem } from '@/lib/types';
+import { CloudResumeVault } from './CloudResumeVault';
 
 interface ProfileViewProps {
   profile: MasterProfile;
@@ -323,6 +324,8 @@ export function ProfileView({
           </div>
         )}
       </div>
+
+      <CloudResumeVault onToast={onToast} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Personal & Academic Info */}
