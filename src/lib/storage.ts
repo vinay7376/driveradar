@@ -1,9 +1,33 @@
 import { DEFAULT_CHECKLIST, DEFAULT_JOBS, DEFAULT_PROFILE, DEFAULT_TRACKER } from './data';
-import type { AppState, JobOpportunity } from './types';
+import type { AppState, JobOpportunity, MasterProfile, PrepItem, TrackerEntry } from './types';
 
 export const STORAGE_KEY = 'driveradar_app_state_v1';
 
 const DEMO_JOB_IDS = new Set(DEFAULT_JOBS.map((j) => j.id));
+const DEMO_TRACKER_IDS = new Set(DEFAULT_TRACKER.map((t) => t.id));
+const DEMO_CHECKLIST_IDS = new Set(DEFAULT_CHECKLIST.map((c) => c.id));
+
+/**
+ * Clean blank-slate profile so guests never see fake sample candidate details.
+ */
+export function createEmptyProfile(): MasterProfile {
+  return {
+    name: '',
+    email: '',
+    phone: '',
+    city: '',
+    college: '',
+    batch: '2026',
+    cgpa: '',
+    github: '',
+    linkedin: '',
+    portfolio: '',
+    expectedCtc: '',
+    notice: '',
+    skills: [],
+    projects: [],
+  };
+}
 
 /**
  * Strips legacy demo fixture jobs while preserving real live ATS/Postgres jobs
@@ -16,12 +40,24 @@ export function filterRealJobsOnly(jobs: JobOpportunity[]): JobOpportunity[] {
   });
 }
 
+function filterRealTrackerOnly(entries: TrackerEntry[]): TrackerEntry[] {
+  return entries.filter((entry) => !DEMO_TRACKER_IDS.has(entry.id));
+}
+
+function filterRealChecklistOnly(items: PrepItem[]): PrepItem[] {
+  return items.filter((item) => !DEMO_CHECKLIST_IDS.has(item.id));
+}
+
+function isLegacyDemoProfile(profile: MasterProfile): boolean {
+  return profile.email === DEFAULT_PROFILE.email && profile.name === DEFAULT_PROFILE.name;
+}
+
 export function createInitialState(): AppState {
   return {
-    profile: structuredClone(DEFAULT_PROFILE),
+    profile: createEmptyProfile(),
     jobs: [],
-    tracker: structuredClone(DEFAULT_TRACKER),
-    checklist: structuredClone(DEFAULT_CHECKLIST),
+    tracker: [],
+    checklist: [],
     userVotes: {},
   };
 }
@@ -29,6 +65,7 @@ export function createInitialState(): AppState {
 /**
  * Browser-local persistence driver. Live jobs are always hydrated from
  * PostgreSQL (/api/v1/opportunities) and public ATS boards (/api/ats-sync).
+ * Legacy demo fixture records are stripped automatically on read.
  */
 export function loadAppState(): AppState {
   if (typeof window === 'undefined') return createInitialState();
@@ -40,10 +77,10 @@ export function loadAppState(): AppState {
       return createInitialState();
     }
     return {
-      profile: parsed.profile,
+      profile: isLegacyDemoProfile(parsed.profile) ? createEmptyProfile() : parsed.profile,
       jobs: filterRealJobsOnly(parsed.jobs),
-      tracker: parsed.tracker,
-      checklist: Array.isArray(parsed.checklist) ? parsed.checklist : structuredClone(DEFAULT_CHECKLIST),
+      tracker: filterRealTrackerOnly(parsed.tracker),
+      checklist: Array.isArray(parsed.checklist) ? filterRealChecklistOnly(parsed.checklist) : [],
       userVotes: parsed.userVotes ?? {},
     };
   } catch {

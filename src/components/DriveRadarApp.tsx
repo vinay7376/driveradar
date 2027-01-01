@@ -328,7 +328,7 @@ export function DriveRadarApp() {
   const handleReset = () => {
     setState(resetAppState());
     setCityFilter('all');
-    showToast('Demo data reset cleanly.');
+    showToast('Local cache cleared cleanly.');
   };
 
   const [title, subtitle] = VIEW_META[view];
@@ -475,7 +475,7 @@ export function DriveRadarApp() {
             <button
               onClick={handleReset}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
-              title="Reset Demo Data"
+              title="Clear Local Cache"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Reset</span>

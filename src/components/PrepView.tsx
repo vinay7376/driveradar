@@ -88,22 +88,28 @@ export function PrepView({
         <div className="lg:col-span-6 card-elevated rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-semibold">Focused Daily Prep Checklist</h3>
           <div className="space-y-2">
-            {checklist.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => onToggleChecklist(item.id)}
-                className="w-full text-left flex items-start gap-2.5 p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)] transition text-xs"
-              >
-                {item.done ? (
-                  <CheckSquare className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" />
-                ) : (
-                  <Square className="w-4 h-4 text-[var(--fg-subtle)] shrink-0 mt-0.5" />
-                )}
-                <span className={item.done ? 'line-through text-[var(--fg-subtle)]' : 'text-[var(--fg)]'}>
-                  {item.text}
-                </span>
-              </button>
-            ))}
+            {checklist.length === 0 ? (
+              <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--fg-subtle)] leading-relaxed">
+                No personal checklist items yet. Focus first on the live missing skills on the left — mark any skill as learned once you build a project with it.
+              </div>
+            ) : (
+              checklist.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => onToggleChecklist(item.id)}
+                  className="w-full text-left flex items-start gap-2.5 p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)] transition text-xs"
+                >
+                  {item.done ? (
+                    <CheckSquare className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" />
+                  ) : (
+                    <Square className="w-4 h-4 text-[var(--fg-subtle)] shrink-0 mt-0.5" />
+                  )}
+                  <span className={item.done ? 'line-through text-[var(--fg-subtle)]' : 'text-[var(--fg)]'}>
+                    {item.text}
+                  </span>
+                </button>
+              ))
+            )}
           </div>
         </div>
       </div>

@@ -68,7 +68,7 @@ export function RadarView({
       live: tech.length,
       startups: tech.filter((j) => j.category === 'startup').length,
       walkins: tech.filter((j) => j.category === 'walkin').length,
-      savedHours: Math.max(3, Math.round(tracker.length * 1.8)),
+      savedHours: Math.round(tracker.length * 1.5),
     };
   }, [jobs, tracker.length]);
 
