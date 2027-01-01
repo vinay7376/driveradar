@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
+  Bell,
   Bookmark,
   Building2,
   CheckCircle2,
@@ -20,6 +21,7 @@ import { KNOWN_CITIES } from '@/lib/parser';
 import { evaluateEligibility, inferEmploymentType } from '@/lib/eligibility';
 import { computeJobMatch, isLikelyBpoTrap } from '@/lib/matcher';
 import { isSafeHttpUrl, type JobCategory, type JobOpportunity, type MasterProfile, type TrackerEntry, type VoteKind } from '@/lib/types';
+import { AlertsModal } from './AlertsModal';
 
 function formatRelativeAge(iso?: string, fallback?: string): string {
   if (!iso) return fallback ?? 'Live Sync';
@@ -89,6 +91,7 @@ export function RadarView({
   const [sortBy, setSortBy] = useState<'match' | 'newest'>('match');
   const [techOnly, setTechOnly] = useState(true);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showAlerts, setShowAlerts] = useState(false);
 
   const stats = useMemo(() => {
     const tech = jobs.filter((j) => !isLikelyBpoTrap(j));
@@ -185,6 +188,13 @@ export function RadarView({
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            onClick={() => setShowAlerts(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--brand)]/40 bg-[var(--brand-soft)]/30 hover:bg-[var(--brand-soft)]/60 text-xs font-semibold text-[var(--brand)] whitespace-nowrap transition"
+          >
+            <Bell className="w-3.5 h-3.5" />
+            Alerts / Digest
+          </button>
           <Link
             href="/companies"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium whitespace-nowrap transition"
@@ -538,6 +548,13 @@ export function RadarView({
           })}
         </div>
       )}
+
+      <AlertsModal
+        open={showAlerts}
+        onClose={() => setShowAlerts(false)}
+        jobs={jobs}
+        onToast={() => undefined}
+      />
     </div>
   );
 }
