@@ -142,15 +142,17 @@ export function AuthModal({
             </button>
           </div>
         ) : (
-          <div className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5 text-xs text-[var(--fg-muted)]">
+          <div className="p-3.5 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border)] space-y-1.5 text-xs text-[var(--fg-muted)]">
             <div className="font-semibold text-[var(--fg)] flex items-center gap-1.5">
               <Database className="w-3.5 h-3.5 text-[var(--brand)]" />
-              Browser-local vault active
+              {state.supabaseAuthConfigured && state.dbConfigured
+                ? 'Cloud Ready — Not Signed In'
+                : 'Browser-local vault active'}
             </div>
             <p className="leading-relaxed">
-              Your Master Profile, tracker snapshots, and checklist stay saved safely in this browser.
-              Cloud sign-in activates automatically once <code>DATABASE_URL</code> and{' '}
-              <code>AUTH_SECRET</code> are configured on Vercel/Supabase.
+              {state.supabaseAuthConfigured && state.dbConfigured
+                ? 'All backend services are online. Sign in to sync your Master Profile, private resumes, and tracker across devices.'
+                : 'Your Master Profile, tracker snapshots, and checklist stay saved safely in this browser until cloud auth and database are configured.'}
             </p>
             {state.error && <p className="text-[var(--warning)]">{state.error}</p>}
           </div>
