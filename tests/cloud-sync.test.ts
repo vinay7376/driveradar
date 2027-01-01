@@ -23,7 +23,7 @@ const sampleProfile: MasterProfile = {
 };
 
 describe('cloud-sync helpers', () => {
-  it('loads public postgres jobs even when unauthenticated (401)', async () => {
+  it('loads public postgres jobs without calling protected routes when unauthenticated', async () => {
     const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/opportunities')) {
@@ -35,6 +35,9 @@ describe('cloud-sync helpers', () => {
           { status: 200 }
         );
       }
+      if (url.includes('/api/v1/auth/session')) {
+        return new Response(JSON.stringify({ authenticated: false }), { status: 200 });
+      }
       return new Response(JSON.stringify({ error: 'Authentication required.' }), { status: 401 });
     }) as unknown as typeof fetch;
 
@@ -43,6 +46,7 @@ describe('cloud-sync helpers', () => {
     expect(result.opportunities).toHaveLength(1);
     expect(result.profile).toBeNull();
     expect(result.applications).toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it('hydrates profile and applications when session is authenticated', async () => {
@@ -52,6 +56,9 @@ describe('cloud-sync helpers', () => {
         return new Response(JSON.stringify({ persistenceMode: 'snapshot-fallback', items: [] }), {
           status: 200,
         });
+      }
+      if (url.includes('/api/v1/auth/session')) {
+        return new Response(JSON.stringify({ authenticated: true }), { status: 200 });
       }
       if (url.includes('/api/v1/profile')) {
         return new Response(JSON.stringify({ profile: sampleProfile }), { status: 200 });

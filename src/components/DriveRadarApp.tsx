@@ -442,7 +442,7 @@ export function DriveRadarApp() {
             </button>
           </div>
           <div className="text-[11px] text-[var(--fg-subtle)] px-1 leading-snug">
-            Live Radar · 18 ATS boards · Supabase Postgres &amp; MV3 ext.
+            Live Radar · 62 ATS boards · Supabase Postgres &amp; MV3 ext.
           </div>
         </div>
       </aside>

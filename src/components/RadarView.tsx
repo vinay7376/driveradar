@@ -220,9 +220,9 @@ export function RadarView({
 
       {/* Filter Bar */}
       <div
-        className={`${showMobileFilters ? 'grid' : 'hidden sm:grid'} card-elevated rounded-2xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3`}
+        className={`${showMobileFilters ? 'flex' : 'hidden sm:flex'} card-elevated rounded-2xl flex-wrap items-center gap-2.5 p-3`}
       >
-        <div className="lg:col-span-3 relative">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -235,7 +235,7 @@ export function RadarView({
         <select
           value={batch}
           onChange={(e) => setBatch(e.target.value)}
-          className="lg:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[116px]"
         >
           <option value="all">All Batches</option>
           <option value="2026">2026 Batch</option>
@@ -245,7 +245,7 @@ export function RadarView({
         <select
           value={initialCityFilter}
           onChange={(e) => onCityFilterChange(e.target.value)}
-          className="lg:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[116px]"
         >
           <option value="all">All Cities</option>
           {KNOWN_CITIES.map((c) => (
@@ -257,7 +257,7 @@ export function RadarView({
         <select
           value={workMode}
           onChange={(e) => setWorkMode(e.target.value as 'all' | 'Remote' | 'Hybrid' | 'On-Site')}
-          className="lg:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[112px]"
         >
           <option value="all">All Modes</option>
           <option value="Remote">Remote</option>
@@ -267,19 +267,19 @@ export function RadarView({
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'match' | 'newest')}
-          className="lg:col-span-1 px-2 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[96px]"
         >
           <option value="match">Match</option>
           <option value="newest">Newest</option>
         </select>
-        <label className="lg:col-span-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none">
+        <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none whitespace-nowrap">
           <input
             type="checkbox"
             checked={techOnly}
             onChange={(e) => setTechOnly(e.target.checked)}
             className="accent-[var(--brand)]"
           />
-          <span className="truncate">Tech-Only</span>
+          <span>Tech-Only</span>
         </label>
       </div>
 
@@ -354,7 +354,7 @@ export function RadarView({
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="w-3 h-3" />
-                            {job.city} ({job.workMode})
+                            {job.city === job.workMode ? job.city : `${job.city} (${job.workMode})`}
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Clock className="w-3 h-3" />

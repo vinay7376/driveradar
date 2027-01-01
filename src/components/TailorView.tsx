@@ -290,12 +290,12 @@ export function TailorView({
         {/* Right Output Panel */}
         <div className="lg:col-span-7 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
-                { key: 'resume', label: 'ATS Resume PDF' },
+                { key: 'resume', label: 'ATS Resume' },
                 { key: 'diff', label: 'Original vs Tailored' },
-                { key: 'email', label: 'Founder / Apply Email' },
-                { key: 'qa', label: 'Custom Form Answers' },
+                { key: 'email', label: 'Apply Email' },
+                { key: 'qa', label: 'Form Answers' },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -372,14 +372,20 @@ export function TailorView({
               <div id="printable-resume" className="p-6 space-y-4 text-xs leading-relaxed">
                 <div className="border-b border-[var(--border)] pb-3 flex flex-wrap justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold tracking-tight">{profile.name}</h2>
+                    <h2 className="text-lg font-bold tracking-tight">{profile.name || 'Your Name'}</h2>
                     <div className="text-[var(--fg-subtle)]">
-                      {profile.college} · Batch {profile.batch} · CGPA {profile.cgpa}
+                      {[
+                        profile.college,
+                        profile.batch ? `Batch ${profile.batch}` : '',
+                        profile.cgpa ? `CGPA ${profile.cgpa}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Complete your Master Profile to populate header'}
                     </div>
                   </div>
                   <div className="font-mono text-[var(--fg-subtle)] sm:text-right">
-                    <div>{profile.email} · {profile.phone}</div>
-                    <div>{profile.github} · {profile.linkedin}</div>
+                    <div>{[profile.email, profile.phone].filter(Boolean).join(' · ')}</div>
+                    <div>{[profile.github, profile.linkedin].filter(Boolean).join(' · ')}</div>
                   </div>
                 </div>
 

@@ -15,10 +15,9 @@ export interface CloudBootstrapResult {
 export async function fetchCloudBootstrap(
   fetchImpl: typeof fetch = fetch
 ): Promise<CloudBootstrapResult> {
-  const [oppRes, profileRes, appsRes] = await Promise.allSettled([
+  const [oppRes, sessionRes] = await Promise.allSettled([
     fetchImpl('/api/v1/opportunities?limit=500'),
-    fetchImpl('/api/v1/profile'),
-    fetchImpl('/api/v1/applications'),
+    fetchImpl('/api/v1/auth/session'),
   ]);
 
   let opportunities: JobOpportunity[] = [];
@@ -36,9 +35,27 @@ export async function fetchCloudBootstrap(
     }
   }
 
+  let authenticated = false;
+  if (sessionRes.status === 'fulfilled' && sessionRes.value.ok) {
+    try {
+      const sessionData = (await sessionRes.value.json()) as { authenticated?: boolean };
+      authenticated = Boolean(sessionData.authenticated);
+    } catch {
+      authenticated = false;
+    }
+  }
+
+  if (!authenticated) {
+    return { authenticated: false, opportunities, profile: null, applications: [] };
+  }
+
+  const [profileRes, appsRes] = await Promise.allSettled([
+    fetchImpl('/api/v1/profile'),
+    fetchImpl('/api/v1/applications'),
+  ]);
+
   const profileOk = profileRes.status === 'fulfilled' && profileRes.value.ok;
   const appsOk = appsRes.status === 'fulfilled' && appsRes.value.ok;
-  const authenticated = profileOk || appsOk;
 
   let profile: MasterProfile | null = null;
   if (profileOk) {

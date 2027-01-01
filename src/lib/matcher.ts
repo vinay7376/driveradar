@@ -98,7 +98,10 @@ export function buildTailoredOutput(
   const projectBonus = selectedProjects.length >= 2 ? 12 : selectedProjects.length === 1 ? 6 : 0;
   const afterScore = Math.min(96, Math.max(match.score, match.score + projectBonus));
 
-  const summary = `B.Tech CSE (${profile.batch}) engineer with hands-on experience in ${verifiedHighlight.join(', ')}. Focused on shipping clean, measurable production software with strong DSA fundamentals and rapid ownership.`;
+  const summary =
+    verifiedHighlight.length > 0
+      ? `B.Tech CSE (${profile.batch || 'Fresher'}) engineer with hands-on experience in ${verifiedHighlight.join(', ')}. Focused on shipping clean, measurable production software with strong DSA fundamentals and rapid ownership.`
+      : `Early-career engineering candidate${profile.batch ? ` (Batch ${profile.batch})` : ''} focused on shipping clean, measurable production software with strong DSA fundamentals. Add verified skills in Master Profile to personalize this summary.`;
 
   const topProject = selectedProjects[0] ?? profile.projects[0];
   const emailFocus = (match.matched.length > 0 ? match.matched : profile.skills).slice(0, 3).join(', ');
