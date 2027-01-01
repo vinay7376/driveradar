@@ -48,8 +48,8 @@ export async function GET(request: Request) {
     }
     category = parsedCat.data;
   }
-  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100) {
-    return NextResponse.json({ error: 'limit must be an integer between 1 and 100.' }, { status: 400 });
+  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 500) {
+    return NextResponse.json({ error: 'limit must be an integer between 1 and 500.' }, { status: 400 });
   }
   if (!Number.isInteger(rawOffset) || rawOffset < 0) {
     return NextResponse.json({ error: 'offset must be a non-negative integer.' }, { status: 400 });

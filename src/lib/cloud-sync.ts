@@ -16,7 +16,7 @@ export async function fetchCloudBootstrap(
   fetchImpl: typeof fetch = fetch
 ): Promise<CloudBootstrapResult> {
   const [oppRes, profileRes, appsRes] = await Promise.allSettled([
-    fetchImpl('/api/v1/opportunities?limit=100'),
+    fetchImpl('/api/v1/opportunities?limit=500'),
     fetchImpl('/api/v1/profile'),
     fetchImpl('/api/v1/applications'),
   ]);

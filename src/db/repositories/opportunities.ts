@@ -95,7 +95,7 @@ export async function queryActiveOpportunities(
   opts: OpportunityQueryOptions = {}
 ): Promise<{ items: JobOpportunity[]; total: number }> {
   const db = getDb();
-  const safeLimit = Math.max(1, Math.min(opts.limit ?? 20, 100));
+  const safeLimit = Math.max(1, Math.min(opts.limit ?? 20, 500));
   const safeOffset = Math.max(0, opts.offset ?? 0);
 
   const conditions: SQL[] = [eq(opportunities.isExpired, false)];
