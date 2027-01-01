@@ -118,10 +118,12 @@ export function normalizeAshbyJob(company: string, raw: AshbyJob): JobOpportunit
 
 const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
 const SENIOR_EXCLUDE_RE = /\b(senior|sr\.?|staff|principal|lead|tech lead|manager|director|head of|vp|vice president|architect|distinguished|evangelist|ii|iii|iv|3|4|5)\b/i;
+const NON_TECH_EXCLUDE_RE = /\b(product management|project management|program management|devrel|developer relations|developer advocate|marketing|designer|design|recruiter|recruiting|talent|legal|counsel|finance|accounting|hr|human resources|operations|sales|account executive|customer success|solutions consultant|business analyst|content writer|copywriter)\b/i;
 
 export function isFresherFriendlyTitle(title: string): boolean {
   if (!FRESHER_TECH_RE.test(title)) return false;
   if (SENIOR_EXCLUDE_RE.test(title)) return false;
+  if (NON_TECH_EXCLUDE_RE.test(title)) return false;
   return true;
 }
 
