@@ -79,7 +79,7 @@ export function PrepView({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {gaps.map((gap) => (
+              {gaps.slice(0, 8).map((gap) => (
                 <div
                   key={gap.skill}
                   className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)]/40 flex items-center justify-between gap-3 text-xs transition"

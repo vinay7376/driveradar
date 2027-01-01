@@ -103,7 +103,7 @@ export function CloudResumeVault({ onToast }: { onToast: (msg: string) => void }
           <div>
             <h3 className="text-sm font-semibold">Private Cloud Resume Vault</h3>
             <p className="text-[var(--fg-subtle)]">
-              Encrypted Supabase Storage (`ap-south-1` Mumbai) — owner-only RLS with signed download links.
+              Encrypted Supabase Storage (<code className="font-mono text-[11px]">ap-south-1</code> Mumbai) — owner-only RLS with signed download links.
             </p>
           </div>
         </div>

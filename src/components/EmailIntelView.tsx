@@ -199,12 +199,16 @@ export function EmailIntelView({
         </form>
 
         {/* Extracted Intelligence */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 flex flex-col">
           {!result ? (
-            <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)] space-y-2">
-              <Mail className="w-7 h-7 mx-auto text-[var(--border-strong)]" />
-              <div className="font-semibold text-[var(--fg-muted)]">No email analyzed yet</div>
-              <p>Paste a hiring email on the left to extract category, deadline, safe links, and reply draft.</p>
+            <div className="card-elevated rounded-2xl p-8 h-full min-h-[300px] flex flex-col items-center justify-center text-center text-xs text-[var(--fg-subtle)] space-y-2.5">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center">
+                <Mail className="w-6 h-6 text-[var(--fg-subtle)]" />
+              </div>
+              <div className="font-semibold text-sm text-[var(--fg-muted)]">No email analyzed yet</div>
+              <p className="max-w-xs leading-relaxed">
+                Paste any hiring email on the left to extract category, deadline, safe links, and an editable reply draft.
+              </p>
             </div>
           ) : (
             <div className="card-elevated rounded-2xl p-4 sm:p-5 space-y-4 text-xs">

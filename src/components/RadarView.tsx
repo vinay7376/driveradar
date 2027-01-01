@@ -47,7 +47,7 @@ function getCardSummary(job: JobOpportunity): string {
     .replace(/\s+/g, ' ')
     .replace(
       new RegExp(
-        `^about\\s+(?:the\\s+)?(?:role|company|us|team|${escapedCompany}|${escapedFirst}(?:\\s*\\([^)]{1,30}\\))?)\\s*:?\\s*`,
+        `^(?:who\\s+are\\s+we\\??\\s*|about\\s+(?:the\\s+)?(?:role|company|us|team|${escapedCompany}|${escapedFirst}(?:\\s*\\([^)]{1,30}\\))?)\\s*:?\\s*)`,
         'i'
       ),
       ''
@@ -151,7 +151,7 @@ export function RadarView({
         </div>
         <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-medium text-[var(--fg-subtle)]">Early Startups (3–50)</div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Startups &amp; Growth</div>
             <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--chart-2)]">{stats.startups}</div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-[var(--chart-2)] flex items-center justify-center shrink-0">

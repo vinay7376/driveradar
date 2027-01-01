@@ -245,7 +245,7 @@ export function ProfileView({
           <div>
             <h3 className="text-sm font-semibold">Quick Import: Resume → Master Profile</h3>
             <p className="text-[var(--fg-subtle)]">
-              Upload a `.pdf`, `.docx`, `.txt`, or `.md` resume (max 5 MB) or paste text — review before merging.
+              Upload a <code className="font-mono text-[11px]">.pdf</code>, <code className="font-mono text-[11px]">.docx</code>, <code className="font-mono text-[11px]">.txt</code>, or <code className="font-mono text-[11px]">.md</code> resume (max 5 MB) or paste text — review before merging.
             </p>
           </div>
           <label
@@ -404,22 +404,48 @@ export function ProfileView({
               Add
             </button>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {profile.skills.map((skill) => (
-              <span
-                key={skill}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium"
-              >
-                {skill}
-                <button
-                  onClick={() => removeSkill(skill)}
-                  className="text-[var(--fg-subtle)] hover:text-[var(--danger)]"
-                  aria-label={`Remove ${skill}`}
+          {profile.skills.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/50 p-4 text-center text-xs text-[var(--fg-subtle)]">
+              No verified skills added yet. Type a skill above or tap a quick-add chip below.
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {profile.skills.map((skill) => (
+                <span
+                  key={skill}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-medium"
                 >
-                  <X className="w-3 h-3" />
+                  {skill}
+                  <button
+                    onClick={() => removeSkill(skill)}
+                    className="text-[var(--fg-subtle)] hover:text-[var(--danger)]"
+                    aria-label={`Remove ${skill}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="pt-2 border-t border-[var(--border)] space-y-1.5">
+            <div className="text-[11px] font-medium text-[var(--fg-subtle)]">Quick-add common skills:</div>
+            <div className="flex flex-wrap gap-1.5">
+              {['TypeScript', 'React', 'Node.js', 'Python', 'SQL', 'DSA', 'Git', 'Docker', 'AWS'].filter(
+                (s) => !profile.skills.some((existing) => existing.toLowerCase() === s.toLowerCase())
+              ).map((skill) => (
+                <button
+                  key={skill}
+                  type="button"
+                  onClick={() => {
+                    onUpdateProfile({ ...profile, skills: [...profile.skills, skill] });
+                    onToast(`Added "${skill}" to Verified Skills!`);
+                  }}
+                  className="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-[11px] font-medium transition"
+                >
+                  + {skill}
                 </button>
-              </span>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
