@@ -85,6 +85,8 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
     });
 
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+    const indiaHubBounds = L.latLngBounds([11.8, 71.2], [29.8, 82.0]);
+    map.fitBounds(indiaHubBounds, { padding: [18, 18] });
 
     const baseGroup = L.layerGroup().addTo(map);
     const markerGroup = L.layerGroup().addTo(map);
@@ -95,6 +97,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
     const resizeTimer = window.setTimeout(() => {
       map.invalidateSize();
+      map.fitBounds(indiaHubBounds, { padding: [18, 18] });
     }, 150);
 
     return () => {
