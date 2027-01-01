@@ -31,7 +31,7 @@ export function TailorView({
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>(() =>
     profile.projects.slice(0, 2).map((p) => p.id)
   );
-  const [outputTab, setOutputTab] = useState<'resume' | 'email' | 'qa'>('resume');
+  const [outputTab, setOutputTab] = useState<'resume' | 'diff' | 'email' | 'qa'>('resume');
   const [copied, setCopied] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -293,12 +293,13 @@ export function TailorView({
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {[
                 { key: 'resume', label: 'ATS Resume PDF' },
+                { key: 'diff', label: 'Original vs Tailored' },
                 { key: 'email', label: 'Founder / Apply Email' },
                 { key: 'qa', label: 'Custom Form Answers' },
               ].map((t) => (
                 <button
                   key={t.key}
-                  onClick={() => setOutputTab(t.key as 'resume' | 'email' | 'qa')}
+                  onClick={() => setOutputTab(t.key as 'resume' | 'diff' | 'email' | 'qa')}
                   className={`px-3 py-1.5 rounded-full border text-xs font-medium whitespace-nowrap transition ${
                     outputTab === t.key
                       ? 'bg-[var(--brand)] text-[var(--brand-fg)] border-[var(--brand)]'
@@ -418,6 +419,105 @@ export function TailorView({
                 <div className="pt-2 border-t border-[var(--border)] flex justify-between text-[var(--fg-subtle)]">
                   <span>Single-column · 100% ATS-parseable selectable text</span>
                   <span>DriveRadar Truthful Tailor</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {outputTab === 'diff' && (
+            <div className="card-elevated rounded-2xl p-5 space-y-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+                <div>
+                  <h3 className="text-sm font-bold">Original vs Tailored Comparison</h3>
+                  <p className="text-[var(--fg-subtle)] mt-0.5">
+                    Transparent diff showing exactly what changed for {activeJob.company} — zero invented claims.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] font-mono font-bold tabular-nums">
+                  +{Math.max(0, tailored.afterScore - tailored.beforeScore)}% ATS Lift
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Original Master Profile Baseline
+                  </div>
+                  <p className="leading-relaxed text-[var(--fg-muted)]">
+                    {profile.college || 'Student'} · Batch {profile.batch || 'N/A'} · CGPA {profile.cgpa || 'N/A'} —{' '}
+                    {profile.skills.length > 0
+                      ? `Skills: ${profile.skills.slice(0, 8).join(', ')}`
+                      : 'No skills saved yet'}
+                    {profile.projects.length > 0 ? ` · ${profile.projects.length} verified project${profile.projects.length === 1 ? '' : 's'}` : ''}.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[var(--brand-soft)]/30 border border-[var(--brand)]/40 space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
+                    Tailored for {activeJob.role}
+                  </div>
+                  <p className="leading-relaxed">{effectiveSummary}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--fg-subtle)]">
+                  What Changed
+                </div>
+                <ul className="space-y-1.5 text-[var(--fg-muted)]">
+                  <li className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0 mt-0.5" />
+                    <span>
+                      Prioritized <strong>{tailored.matchedSkills.length}</strong> JD-matched verified{' '}
+                      {tailored.matchedSkills.length === 1 ? 'skill' : 'skills'} to the top of your Skills section.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0 mt-0.5" />
+                    <span>
+                      Highlighted <strong>{tailored.selectedProjects.length}</strong> most relevant{' '}
+                      {tailored.selectedProjects.length === 1 ? 'project' : 'projects'} ({tailored.selectedProjects.map((p) => p.name).join(', ') || 'none selected'}).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-[var(--success)] shrink-0 mt-0.5" />
+                    <span>
+                      Rewrote summary using <strong>{activeOverride?.mode ?? 'deterministic'}</strong> truthful mode
+                      {activeOverride?.blocked?.length
+                        ? ` (blocked ${activeOverride.blocked.length} unverified mention${activeOverride.blocked.length === 1 ? '' : 's'})`
+                        : ''}.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[var(--border)]">
+                <div>
+                  <div className="font-semibold mb-1.5 text-[var(--success)]">Prioritized for This Role</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tailored.matchedSkills.length > 0 ? (
+                      tailored.matchedSkills.map((s) => (
+                        <span key={s} className="px-2 py-0.5 rounded bg-emerald-500/10 text-[var(--success)] font-medium">
+                          + {s}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[var(--fg-subtle)]">No direct skill overlaps yet.</span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-semibold mb-1.5 text-[var(--warning)]">Still Missing (Not Added)</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tailored.missingSkills.length > 0 ? (
+                      tailored.missingSkills.map((s) => (
+                        <span key={s} className="px-2 py-0.5 rounded border border-[var(--warning)]/50 text-[var(--warning)]">
+                          {s}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[var(--success)]">All detected JD skills covered!</span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
