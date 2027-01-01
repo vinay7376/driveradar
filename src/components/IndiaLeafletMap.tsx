@@ -4,14 +4,16 @@ import 'leaflet/dist/leaflet.css';
 
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Box, Crosshair } from 'lucide-react';
+import { Box, Crosshair, Globe, Layers, Map as MapIcon, Moon } from 'lucide-react';
 import type { CityHub } from '@/lib/types';
 
 export interface LiveCityHub extends CityHub {
   liveCount?: number;
 }
 
-const INDIA_CENTER: L.LatLngExpression = [21.6, 78.8];
+type MapLayerMode = 'street' | 'satellite' | 'dark';
+
+const INDIA_CENTER: L.LatLngExpression = [22.0, 78.9];
 const INDIA_DEFAULT_ZOOM = 5;
 
 const CITY_COORDS: Record<string, [number, number]> = {
@@ -25,9 +27,19 @@ const CITY_COORDS: Record<string, [number, number]> = {
   Jaipur: [26.9124, 75.7873],
 };
 
-const LIGHT_TILES = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const DARK_TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const TILE_ATTR =
+const OSM_STREET_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTR =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
+
+const ESRI_SAT_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const ESRI_LABELS_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+const ESRI_ATTR =
+  'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Source: Esri, Maxar, Earthstar Geographics';
+
+const DARK_TILES_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const DARK_ATTR =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>';
 
 function hubColor(hub: LiveCityHub, isSelected: boolean): string {
@@ -54,18 +66,10 @@ interface IndiaLeafletMapProps {
 export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaLeafletMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileRef = useRef<L.TileLayer | null>(null);
+  const baseLayerRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
-  const [isDark, setIsDark] = useState(false);
+  const [layerMode, setLayerMode] = useState<MapLayerMode>('street');
   const [tilt3D, setTilt3D] = useState(false);
-
-  useEffect(() => {
-    const syncDark = () => setIsDark(document.documentElement.classList.contains('dark'));
-    syncDark();
-    const observer = new MutationObserver(syncDark);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
 
   // Initialize Leaflet map once on client
   useEffect(() => {
@@ -75,20 +79,19 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
       center: INDIA_CENTER,
       zoom: INDIA_DEFAULT_ZOOM,
       minZoom: 4,
-      maxZoom: 14,
+      maxZoom: 18,
       scrollWheelZoom: true,
       zoomControl: true,
     });
 
-    const tile = L.tileLayer(
-      document.documentElement.classList.contains('dark') ? DARK_TILES : LIGHT_TILES,
-      { attribution: TILE_ATTR, subdomains: 'abcd', maxZoom: 19 }
-    ).addTo(map);
+    L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
 
-    const group = L.layerGroup().addTo(map);
+    const baseGroup = L.layerGroup().addTo(map);
+    const markerGroup = L.layerGroup().addTo(map);
+
     mapRef.current = map;
-    tileRef.current = tile;
-    markersRef.current = group;
+    baseLayerRef.current = baseGroup;
+    markersRef.current = markerGroup;
 
     const resizeTimer = window.setTimeout(() => {
       map.invalidateSize();
@@ -98,25 +101,30 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
       window.clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
-      tileRef.current = null;
+      baseLayerRef.current = null;
       markersRef.current = null;
     };
   }, []);
 
-  // Switch light/dark basemap cleanly on theme toggle
+  // Swap real basemap layer cleanly (Street / Satellite / Dark)
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (tileRef.current) {
-      map.removeLayer(tileRef.current);
+    const baseGroup = baseLayerRef.current;
+    if (!baseGroup) return;
+    baseGroup.clearLayers();
+
+    if (layerMode === 'street') {
+      L.tileLayer(OSM_STREET_URL, { attribution: OSM_ATTR, maxZoom: 19 }).addTo(baseGroup);
+    } else if (layerMode === 'satellite') {
+      L.tileLayer(ESRI_SAT_URL, { attribution: ESRI_ATTR, maxZoom: 18 }).addTo(baseGroup);
+      L.tileLayer(ESRI_LABELS_URL, { maxZoom: 18, opacity: 0.92 }).addTo(baseGroup);
+    } else {
+      L.tileLayer(DARK_TILES_URL, {
+        attribution: DARK_ATTR,
+        subdomains: 'abcd',
+        maxZoom: 19,
+      }).addTo(baseGroup);
     }
-    tileRef.current = L.tileLayer(isDark ? DARK_TILES : LIGHT_TILES, {
-      attribution: TILE_ATTR,
-      subdomains: 'abcd',
-      maxZoom: 19,
-    }).addTo(map);
-    tileRef.current.bringToBack();
-  }, [isDark]);
+  }, [layerMode]);
 
   // Render glowing animated radar markers for all hiring hubs
   useEffect(() => {
@@ -132,6 +140,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
       const color = hubColor(hub, isSelected);
       const size = Math.max(24, Math.min(40, 24 + hub.roles * 2));
       const ringSize = isSelected ? size + 24 : hub.roles > 0 ? size + 16 : size + 6;
+      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`;
 
       const icon = L.divIcon({
         className: 'bg-transparent border-0',
@@ -148,11 +157,12 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
       const marker = L.marker(coords, { icon, title: hub.city });
       marker.bindPopup(
-        `<div style="min-width:170px;font-size:12px;line-height:1.45;">
+        `<div style="min-width:190px;font-size:12px;line-height:1.5;">
           <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;">${escapeHtml(hub.city)}</div>
           <div><b>${hub.roles}</b> Live Tech Roles</div>
           <div style="color:#059669;font-weight:600;"><b>${hub.walkins}</b> Walk-In Drives</div>
           <div><b>${hub.startups}</b> Early Startups · Avg <b>${escapeHtml(hub.avgCtc)}</b></div>
+          <a href="${gmapsUrl}" target="_blank" rel="noreferrer" style="display:inline-block;margin-top:6px;color:#2563eb;font-weight:600;text-decoration:none;">Open in Google Maps &rarr;</a>
         </div>`,
         { closeButton: false, offset: [0, -Math.round(size / 2)] }
       );
@@ -168,48 +178,78 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
   const handleFocusSelected = () => {
     const coords = CITY_COORDS[selectedCityName];
     if (!coords) return;
-    mapRef.current?.flyTo(coords, 8, { duration: 0.85 });
+    mapRef.current?.flyTo(coords, 11, { duration: 0.9 });
   };
 
+  const layers: Array<{ key: MapLayerMode; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { key: 'street', label: 'Street', icon: MapIcon },
+    { key: 'satellite', label: 'Satellite', icon: Globe },
+    { key: 'dark', label: 'Dark', icon: Moon },
+  ];
+
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-[11px] text-[var(--fg-subtle)]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#059669]" />
-            5+ Live
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#0284c7]" />
-            1–4 Live
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#64748b]" />
-            0 Live
-          </span>
+        {/* Real Map Layer Switcher */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
+          <Layers className="w-3.5 h-3.5 text-[var(--fg-subtle)] ml-1.5 mr-0.5" />
+          {layers.map(({ key, label, icon: Icon }) => {
+            const active = layerMode === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setLayerMode(key)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  active
+                    ? 'bg-[var(--surface)] text-[var(--fg)] shadow-sm border border-[var(--border)]'
+                    : 'text-[var(--fg-subtle)] hover:text-[var(--fg)]'
+                }`}
+              >
+                <Icon className="w-3 h-3" />
+                {label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* Camera & Legend Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="hidden sm:flex items-center gap-2.5 mr-2 text-[11px] text-[var(--fg-subtle)]">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#059669]" />
+              5+
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#0284c7]" />
+              1–4
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-[#64748b]" />
+              0
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={handleFocusSelected}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[11px] font-medium transition"
-            title={`Zoom to ${selectedCityName}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[11px] font-medium transition"
+            title={`Zoom street-level into ${selectedCityName}`}
           >
             <Crosshair className="w-3.5 h-3.5" />
-            Focus {selectedCityName.split(' ')[0]}
+            Zoom {selectedCityName.split(' ')[0]}
           </button>
           <button
             type="button"
             onClick={handleResetView}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[11px] font-medium transition"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[11px] font-medium transition"
           >
             All India
           </button>
           <button
             type="button"
             onClick={() => setTilt3D((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
               tilt3D
                 ? 'bg-[var(--brand)] text-[var(--brand-fg)] border-[var(--brand)]'
                 : 'bg-[var(--surface)] text-[var(--fg-muted)] border-[var(--border)] hover:bg-[var(--surface-muted)]'
@@ -228,7 +268,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
             tilt3D ? 'map-frame-3d' : ''
           }`}
         >
-          <div ref={containerRef} className="w-full h-[390px] sm:h-[430px]" />
+          <div ref={containerRef} className="w-full h-[420px] sm:h-[460px]" />
         </div>
       </div>
     </div>
