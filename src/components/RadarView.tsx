@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   Bookmark,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
   MapPin,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Zap,
@@ -18,6 +20,30 @@ import { KNOWN_CITIES } from '@/lib/parser';
 import { evaluateEligibility, inferEmploymentType } from '@/lib/eligibility';
 import { computeJobMatch, isLikelyBpoTrap } from '@/lib/matcher';
 import { isSafeHttpUrl, type JobCategory, type JobOpportunity, type MasterProfile, type TrackerEntry, type VoteKind } from '@/lib/types';
+
+function formatRelativeAge(iso?: string, fallback?: string): string {
+  if (!iso) return fallback ?? 'Live Sync';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return fallback ?? 'Live Sync';
+  const diffMs = Math.max(0, Date.now() - ts);
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 60) return mins <= 1 ? 'Just now' : `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  return `${months}mo ago`;
+}
+
+function getCardSummary(job: JobOpportunity): string {
+  const cleaned = (job.description ?? '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(about\s+(the\s+)?(role|company|us)\s*:?)/i, '')
+    .trim();
+  if (!cleaned || cleaned.length < 25) return '';
+  return cleaned.length > 155 ? `${cleaned.slice(0, 152).trim()}…` : cleaned;
+}
 
 interface RadarViewProps {
   jobs: JobOpportunity[];
@@ -59,6 +85,8 @@ export function RadarView({
   const [category, setCategory] = useState<'all' | JobCategory>('all');
   const [search, setSearch] = useState('');
   const [batch, setBatch] = useState('all');
+  const [workMode, setWorkMode] = useState<'all' | 'Remote' | 'Hybrid' | 'On-Site'>('all');
+  const [sortBy, setSortBy] = useState<'match' | 'newest'>('match');
   const [techOnly, setTechOnly] = useState(true);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
@@ -74,10 +102,11 @@ export function RadarView({
 
   const filteredJobs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return jobs.filter((job) => {
+    const list = jobs.filter((job) => {
       if (techOnly && isLikelyBpoTrap(job)) return false;
       if (category !== 'all' && job.category !== category) return false;
       if (batch !== 'all' && !job.batch.includes(batch)) return false;
+      if (workMode !== 'all' && job.workMode !== workMode) return false;
       if (initialCityFilter !== 'all' && job.city !== initialCityFilter) return false;
       if (q) {
         const hay = `${job.company} ${job.role} ${job.city} ${job.source} ${job.skills.join(' ')}`.toLowerCase();
@@ -85,7 +114,12 @@ export function RadarView({
       }
       return true;
     });
-  }, [jobs, techOnly, category, batch, initialCityFilter, search]);
+
+    if (sortBy === 'newest') {
+      return [...list].sort((a, b) => Date.parse(b.postedAt ?? '') - Date.parse(a.postedAt ?? ''));
+    }
+    return [...list].sort((a, b) => computeJobMatch(b, profile).score - computeJobMatch(a, profile).score);
+  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, search, sortBy, profile]);
 
   return (
     <div className="space-y-5">
@@ -150,26 +184,35 @@ export function RadarView({
           })}
         </div>
 
-        <button
-          onClick={() => setShowMobileFilters((v) => !v)}
-          className="sm:hidden inline-flex items-center gap-1.5 self-start px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          Filters
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <Link
+            href="/companies"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium whitespace-nowrap transition"
+          >
+            <Building2 className="w-3.5 h-3.5 text-[var(--brand)]" />
+            Companies
+          </Link>
+          <button
+            onClick={() => setShowMobileFilters((v) => !v)}
+            className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-medium"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Filters
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}
       <div
         className={`${showMobileFilters ? 'grid' : 'hidden sm:grid'} card-elevated rounded-2xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3`}
       >
-        <div className="lg:col-span-5 relative">
+        <div className="lg:col-span-3 relative">
           <Search className="w-3.5 h-3.5 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search company, role, city or skill..."
+            placeholder="Search company, role, skill..."
             className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--brand)]"
           />
         </div>
@@ -195,15 +238,47 @@ export function RadarView({
             </option>
           ))}
         </select>
-        <label className="lg:col-span-3 flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none">
+        <select
+          value={workMode}
+          onChange={(e) => setWorkMode(e.target.value as 'all' | 'Remote' | 'Hybrid' | 'On-Site')}
+          className="lg:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+        >
+          <option value="all">All Modes</option>
+          <option value="Remote">Remote</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="On-Site">On-Site</option>
+        </select>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as 'match' | 'newest')}
+          className="lg:col-span-1 px-2 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs"
+        >
+          <option value="match">Match</option>
+          <option value="newest">Newest</option>
+        </select>
+        <label className="lg:col-span-2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none">
           <input
             type="checkbox"
             checked={techOnly}
             onChange={(e) => setTechOnly(e.target.checked)}
             className="accent-[var(--brand)]"
           />
-          <span>Tech-Only (Hide BPO traps)</span>
+          <span className="truncate">Tech-Only</span>
         </label>
+      </div>
+
+      {/* Results count bar */}
+      <div className="flex items-center justify-between text-xs text-[var(--fg-subtle)] px-1">
+        <span>
+          Showing <strong className="text-[var(--fg)] font-mono tabular-nums">{filteredJobs.length}</strong> live verified{' '}
+          {filteredJobs.length === 1 ? 'role' : 'roles'}
+          {initialCityFilter !== 'all' ? ` in ${initialCityFilter}` : ''}
+          {workMode !== 'all' ? ` · ${workMode}` : ''}
+        </span>
+        <span className="inline-flex items-center gap-1 text-[var(--success)] font-medium">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Direct ATS links · No ghost jobs
+        </span>
       </div>
 
       {/* Job Cards Grid */}
@@ -229,6 +304,8 @@ export function RadarView({
             const isBpo = isLikelyBpoTrap(job);
             const isTracked = tracker.some((t) => t.jobId === job.id);
             const myVote = userVotes[job.id];
+            const summary = getCardSummary(job);
+            const freshness = formatRelativeAge(job.postedAt, job.postedAgo);
             const initials = job.company
               .split(' ')
               .slice(0, 2)
@@ -265,7 +342,7 @@ export function RadarView({
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            {job.postedAgo}
+                            {freshness}
                           </span>
                         </div>
                       </div>
@@ -289,6 +366,10 @@ export function RadarView({
 
                 {/* Badges */}
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium bg-emerald-500/10 text-[var(--success)]">
+                    <ShieldCheck className="w-3 h-3" />
+                    {job.source}
+                  </span>
                   <span
                     className={`px-2 py-0.5 rounded-full font-medium ${
                       job.category === 'walkin'
@@ -299,10 +380,10 @@ export function RadarView({
                     {job.category === 'walkin'
                       ? 'Walk-In Drive'
                       : job.category === 'startup'
-                        ? `Startup · ${job.teamSize ?? 'Early'}`
+                        ? `Startup · ${job.teamSize ?? 'Growth'}`
                         : job.category === 'campus'
-                          ? 'Off-Campus'
-                          : job.source}
+                          ? 'Off-Campus / Intern'
+                          : 'Product / MNC'}
                   </span>
                   <span className="px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--fg-muted)]">
                     {empType === 'internship' ? 'Internship' : 'Full-Time'}
@@ -331,6 +412,13 @@ export function RadarView({
                   </span>
                 </div>
 
+                {/* Scannable summary */}
+                {summary && (
+                  <p className="text-xs leading-relaxed text-[var(--fg-muted)] line-clamp-2">
+                    {summary}
+                  </p>
+                )}
+
                 {/* Trap warning */}
                 {isBpo && (
                   <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger)]/5 text-xs text-[var(--danger)] font-medium">
@@ -353,9 +441,11 @@ export function RadarView({
                 {job.category === 'startup' && (
                   <div className="px-3 py-2 rounded-lg bg-[var(--surface-muted)] text-xs flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      <span className="font-semibold">Stage:</span> {job.stage ?? 'Early'} · Direct Founder Outreach
+                      <span className="font-semibold">Stage:</span> {job.stage ?? 'Actively Hiring'} · Direct ATS Portal
                     </span>
-                    <span className="font-mono text-[var(--fg-subtle)]">{job.founderEmail}</span>
+                    {job.founderEmail && (
+                      <span className="font-mono text-[var(--fg-subtle)]">{job.founderEmail}</span>
+                    )}
                   </div>
                 )}
 
