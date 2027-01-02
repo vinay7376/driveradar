@@ -5,6 +5,7 @@ import { Check, Code2, Copy, Download, ExternalLink, Loader2, Mail, Printer, Sav
 import { generateLatexResume } from '@/lib/latex-resume';
 import { buildTailoredOutput, isLikelyBpoTrap, rankProjectsForJob } from '@/lib/matcher';
 import type { JobOpportunity, MasterProfile, TrackerEntry } from '@/lib/types';
+import { CustomPortalAnswerBox } from './CustomPortalAnswerBox';
 
 interface TailorViewProps {
   jobs: JobOpportunity[];
@@ -662,7 +663,13 @@ export function TailorView({
           )}
 
           {outputTab === 'qa' && (
-            <div className="card-elevated rounded-2xl p-4 space-y-2.5 text-xs">
+            <div className="card-elevated rounded-2xl p-4 space-y-3 text-xs">
+              <CustomPortalAnswerBox
+                job={activeJob}
+                profile={profile}
+                selectedProjects={tailored.selectedProjects}
+                onToast={onToast}
+              />
               {tailored.customQA.map((item) => (
                 <div key={item.question} className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
                   <div className="font-semibold mb-1">{item.question}</div>
