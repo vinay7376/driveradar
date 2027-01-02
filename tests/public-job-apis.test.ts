@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   deduplicateJobs,
+  normalizeAdzunaJob,
   normalizeArbeitnowJob,
   normalizeRemotiveJob,
 } from '@/lib/ats-fetchers';
 
-describe('public job API normalizers (Remotive & Arbeitnow)', () => {
+describe('public job API normalizers (Remotive, Arbeitnow & Adzuna India)', () => {
   it('normalizes Remotive remote software jobs cleanly', () => {
     const job = normalizeRemotiveJob({
       id: 99123,
@@ -45,5 +46,27 @@ describe('public job API normalizers (Remotive & Arbeitnow)', () => {
     expect(job.isTech).toBe(true);
     expect(job.postedAt).toBe(new Date(1798882813 * 1000).toISOString());
     expect(deduplicateJobs([job, { ...job, id: 'dup' }])).toHaveLength(1);
+  });
+
+  it('normalizes Adzuna India jobs with INR LPA formatting', () => {
+    const job = normalizeAdzunaJob({
+      id: 'in-7788',
+      title: 'Associate Software Engineer',
+      redirect_url: 'https://www.adzuna.in/details/in-7788',
+      created: '2027-01-02T08:00:00Z',
+      salary_min: 450000,
+      salary_max: 800000,
+      company: { display_name: 'Infosys' },
+      location: { display_name: 'Hyderabad, Telangana' },
+      description: 'Java, Spring Boot, and SQL development in Hybrid mode.',
+    });
+
+    expect(job.id).toBe('az_in-7788');
+    expect(job.source).toBe('Adzuna India');
+    expect(job.company).toBe('Infosys');
+    expect(job.city).toBe('Hyderabad');
+    expect(job.workMode).toBe('Hybrid');
+    expect(job.ctc).toBe('₹4.5–8 LPA');
+    expect(job.isTech).toBe(true);
   });
 });

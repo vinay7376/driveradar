@@ -205,6 +205,61 @@ export function normalizeArbeitnowJob(raw: ArbeitnowJob): JobOpportunity {
   };
 }
 
+export interface AdzunaJob {
+  id: string | number;
+  title: string;
+  redirect_url: string;
+  created?: string;
+  description?: string;
+  salary_min?: number;
+  salary_max?: number;
+  company?: { display_name?: string };
+  location?: { display_name?: string };
+}
+
+function formatInrLpa(min?: number, max?: number): string {
+  const validMin = typeof min === 'number' && Number.isFinite(min) && min > 0 ? min : null;
+  const validMax = typeof max === 'number' && Number.isFinite(max) && max > 0 ? max : null;
+  if (!validMin && !validMax) return 'See official portal';
+  const toLpa = (n: number) => (n / 100000).toFixed(1).replace(/\.0$/, '');
+  if (validMin && validMax && validMax > validMin) {
+    return `₹${toLpa(validMin)}–${toLpa(validMax)} LPA`;
+  }
+  return `₹${toLpa((validMin ?? validMax)!)} LPA`;
+}
+
+export function normalizeAdzunaJob(raw: AdzunaJob): JobOpportunity {
+  const company = raw.company?.display_name?.trim() || 'Indian Tech Employer';
+  const loc = raw.location?.display_name?.trim() || 'India';
+  const description = cleanJobDescription(raw.description ?? '');
+  const combined = `${raw.title} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `az_${raw.id}`,
+    externalKey: `adzuna_in:${raw.id}`,
+    company,
+    role: raw.title.trim(),
+    category: /intern|graduate|fresher|trainee|campus/i.test(raw.title) ? 'campus' : 'mnc',
+    source: 'Adzuna India',
+    applyUrl: raw.redirect_url,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: detectCity(loc || combined),
+    workMode: /remote|work from home|wfh/i.test(combined)
+      ? 'Remote'
+      : /hybrid/i.test(combined)
+        ? 'Hybrid'
+        : 'On-Site',
+    ctc: formatInrLpa(raw.salary_min, raw.salary_max),
+    postedAgo: 'Live Sync',
+    postedAt: raw.created ? new Date(raw.created).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.title),
+    skills: skills.length > 0 ? skills : ['DSA', 'SQL'],
+    description: description.slice(0, 600) || `${raw.title} at ${company}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
 const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
 const SENIOR_EXCLUDE_RE = /\b(senior|sr\.?|staff|principal|lead|tech lead|manager|director|head of|vp|vice president|architect|distinguished|evangelist|ii|iii|iv|3|4|5)\b/i;
 const NON_TECH_EXCLUDE_RE = /\b(product management|project management|program management|devrel|developer relations|developer advocate|marketing|designer|design|recruiter|recruiting|talent|legal|counsel|finance|accounting|hr|hrbp|human resources|people partner|people ops|operations|sales|account executive|customer success|solutions consultant|business analyst|business growth|business development|growth intern|partnership|content writer|copywriter|social media|community manager)\b/i;
