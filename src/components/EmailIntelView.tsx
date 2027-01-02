@@ -144,9 +144,9 @@ export function EmailIntelView({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Input Form */}
-        <form onSubmit={handleAnalyze} className="lg:col-span-6 card-elevated rounded-2xl p-4 sm:p-5 space-y-3 text-xs">
+        <form onSubmit={handleAnalyze} className="lg:col-span-6 card-elevated rounded-2xl p-4 sm:p-5 space-y-3 text-xs flex flex-col">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-[var(--fg-muted)] font-medium">From (optional)</span>
@@ -170,8 +170,42 @@ export function EmailIntelView({
             </label>
           </div>
 
-          <label className="block space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <span className="text-[var(--fg-muted)] font-medium">Email Body</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFrom('university-recruiting@razorpay.com');
+                  setSubject('Online Assessment — SDE Intern (2026 Batch)');
+                  setBody(
+                    'Hi,\n\nThank you for applying for the SDE Intern role at Razorpay.\nPlease complete your online coding assessment by 10 Jan 2027, 11:59 PM IST.\n\nTest link: https://www.hackerrank.com/test/example\n\nBest,\nRazorpay Talent Team'
+                  );
+                  setError('');
+                }}
+                className="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-[11px] font-medium transition"
+              >
+                Sample OA
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFrom('recruiting@supabase.com');
+                  setSubject('Technical Interview Invitation — Full Stack Engineer');
+                  setBody(
+                    'Hi,\n\nWe would love to invite you to a 45-minute technical interview for the Full Stack Engineer role at Supabase.\nPlease book your slot before 08 Jan 2027.\n\nCalendar: https://cal.com/supabase-interview\n\nCheers,\nSupabase Recruiting'
+                  );
+                  setError('');
+                }}
+                className="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-[11px] font-medium transition"
+              >
+                Sample Interview
+              </button>
+            </div>
+          </div>
+
+          <label className="block space-y-1 flex-1 flex flex-col">
+            <span className="sr-only">Email Body</span>
             <textarea
               rows={9}
               required
