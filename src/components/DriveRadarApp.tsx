@@ -39,6 +39,7 @@ import { AutofillModal, JobDetailModal, SmartPasteModal, SnapshotModal } from '.
 import { PrepView } from './PrepView';
 import { ProfileView } from './ProfileView';
 import { RadarView } from './RadarView';
+import { SiteFooter } from './SiteFooter';
 import { TailorView } from './TailorView';
 import { TrackerView } from './TrackerView';
 
@@ -760,6 +761,7 @@ export function DriveRadarApp() {
             />
           )}
         </div>
+        <SiteFooter />
       </main>
 
       {/* Modals */}
