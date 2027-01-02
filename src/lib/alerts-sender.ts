@@ -51,11 +51,20 @@ export async function sendTelegramAlert(
       }
     );
     if (!res.ok) {
+      let detail = '';
+      try {
+        const errData = (await res.json()) as { description?: string };
+        if (typeof errData.description === 'string' && errData.description.trim()) {
+          detail = `: ${errData.description.trim().slice(0, 120)}`;
+        }
+      } catch {
+        // Ignore non-JSON error body
+      }
       return {
         channel: 'telegram',
         ok: false,
         configured: true,
-        error: `Telegram API HTTP ${res.status}`,
+        error: `Telegram API HTTP ${res.status}${detail}`,
       };
     }
     return { channel: 'telegram', ok: true, configured: true };
