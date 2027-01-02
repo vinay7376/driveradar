@@ -419,7 +419,7 @@ export function DriveRadarApp() {
         } ${sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-64'}`}
       >
         <div
-          className={`px-3.5 py-3.5 border-b border-[var(--border)] flex items-center ${
+          className={`h-16 shrink-0 px-3.5 border-b border-[var(--border)] flex items-center ${
             sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'
           } gap-2`}
         >
@@ -570,7 +570,7 @@ export function DriveRadarApp() {
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 flex flex-col">
-        <header className="glass-header sticky top-0 z-20 safe-pt px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 sm:gap-3">
+        <header className="glass-header sticky top-0 z-20 safe-pt h-16 shrink-0 px-3 sm:px-5 lg:px-6 border-b border-[var(--border)] flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               onClick={() => setMobileNavOpen(true)}
@@ -580,15 +580,15 @@ export function DriveRadarApp() {
               <Menu className="w-4.5 h-4.5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base lg:text-lg font-bold tracking-tight truncate">{title}</h1>
-              <p className="hidden sm:block text-[11px] sm:text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
+              <h1 className="text-sm sm:text-base lg:text-lg font-bold leading-tight tracking-tight truncate">{title}</h1>
+              <p className="hidden sm:block text-[11px] sm:text-xs text-[var(--fg-subtle)] leading-tight truncate mt-0.5">{subtitle}</p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={handleSyncAts}
               disabled={syncingAts}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
               title="Sync ATS boards"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAts ? 'animate-spin' : ''}`} />
@@ -596,28 +596,28 @@ export function DriveRadarApp() {
             </button>
             <button
               onClick={() => setFounderPostOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--brand)]/60 text-[var(--brand)] bg-[var(--surface)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl border border-[var(--brand)]/60 text-[var(--brand)] bg-[var(--surface)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
             >
               <Rocket className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Founder Post</span>
             </button>
             <button
               onClick={() => setPasteOpen(true)}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition shadow-sm"
+              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 sm:px-3 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Paste JD</span>
             </button>
             <button
               onClick={() => setDark((d) => !d)}
-              className="inline-flex items-center justify-center p-2 sm:p-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] transition"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] transition"
               aria-label="Toggle dark mode"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               onClick={() => setAuthOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
               title="Account"
             >
               <User className="w-3.5 h-3.5" />
@@ -625,7 +625,7 @@ export function DriveRadarApp() {
             </button>
             <button
               onClick={handleReset}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
+              className="hidden sm:inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
               title="Clear Local Cache"
             >
               <RotateCcw className="w-3.5 h-3.5" />
