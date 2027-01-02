@@ -1,4 +1,4 @@
-const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'] as const;
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'] as const;
 
 export function getCandidateGeminiModels(): string[] {
   const configured = process.env.GEMINI_MODEL?.trim();

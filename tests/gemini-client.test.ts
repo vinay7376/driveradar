@@ -12,15 +12,15 @@ describe('gemini-client shared helper', () => {
   it('uses active GA fast models by default without deprecated gemini-helium', () => {
     delete process.env.GEMINI_MODEL;
     const models = getCandidateGeminiModels();
-    expect(models).toEqual(['gemini-3.5-flash-lite', 'gemini-3.6-flash']);
+    expect(models).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
     expect(models).not.toContain('gemini-helium');
   });
 
   it('prepends custom GEMINI_MODEL ahead of defaults and deduplicates', () => {
-    process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+    process.env.GEMINI_MODEL = 'gemini-3.8-flash';
     const models = getCandidateGeminiModels();
-    expect(models[0]).toBe('gemini-3.6-flash');
-    expect(models).toEqual(['gemini-3.6-flash', 'gemini-3.5-flash-lite']);
+    expect(models[0]).toBe('gemini-3.8-flash');
+    expect(models).toEqual(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
   });
 
   it('returns structured error cleanly when API key is missing', async () => {
