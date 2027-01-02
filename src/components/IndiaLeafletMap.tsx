@@ -288,19 +288,21 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
       <div className="map-stage-perspective pt-1 pb-2">
         <div
-          className={`map-frame rounded-xl overflow-hidden border border-[var(--border)] relative ${
+          className={`map-frame rounded-xl overflow-hidden border border-[var(--border)] relative h-[420px] sm:h-[460px] ${
             tilt3D ? 'map-frame-3d' : ''
           }`}
         >
           <div
             ref={containerRef}
-            className={`w-full h-[420px] sm:h-[460px] ${layerMode === 'google' ? 'hidden' : 'block'}`}
+            className={`w-full h-full ${
+              layerMode === 'google' ? 'invisible pointer-events-none absolute inset-0' : 'block relative z-10'
+            }`}
           />
           {layerMode === 'google' && (
             <iframe
               title={`Google Maps — ${selectedCityName}`}
               src={googleEmbedUrl}
-              className="w-full h-[420px] sm:h-[460px] border-0"
+              className="w-full h-full border-0 relative z-20"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />

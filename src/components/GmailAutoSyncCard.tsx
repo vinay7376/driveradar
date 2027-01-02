@@ -65,7 +65,7 @@ export function GmailAutoSyncCard({ onToast }: { onToast: (msg: string) => void 
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 text-[var(--success)] text-[10px] font-semibold">
                 <ShieldCheck className="w-3 h-3" />
-                Zero-Audit · 100% Free
+                Zero-OAuth · 100% Free
               </span>
             </div>
             <p className="text-xs text-[var(--fg-subtle)] mt-0.5 max-w-2xl">

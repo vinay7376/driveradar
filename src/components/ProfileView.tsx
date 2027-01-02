@@ -474,7 +474,7 @@ export function ProfileView({
                     name: 'DriveRadar Career Co-Pilot',
                     stack: ['TypeScript', 'Next.js', 'PostgreSQL', 'Tailwind'],
                     bullets: [
-                      'Built a full-stack job radar syncing 62 live ATS boards with Postgres RLS and AI resume tailoring.',
+                      'Built a full-stack job radar syncing 77 live verified sources with Postgres RLS and AI resume tailoring.',
                     ],
                   };
                   const updated = { ...profile, projects: [sample] };

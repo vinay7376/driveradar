@@ -2,11 +2,28 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateTailoredPitch } from '@/lib/ai-provider';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
-import { JobOpportunitySchema, MasterProfileSchema } from '@/lib/types';
+import { JobOpportunitySchema, ProjectItemSchema } from '@/lib/types';
+
+const TailorProfileSchema = z.object({
+  name: z.string().default('Candidate'),
+  email: z.string().default(''),
+  phone: z.string().default(''),
+  city: z.string().default('India'),
+  college: z.string().default(''),
+  batch: z.string().default(''),
+  cgpa: z.string().default(''),
+  github: z.string().default(''),
+  linkedin: z.string().default(''),
+  portfolio: z.string().optional(),
+  expectedCtc: z.string().default(''),
+  notice: z.string().default('Immediate'),
+  skills: z.array(z.string()).default([]),
+  projects: z.array(ProjectItemSchema).default([]),
+});
 
 const TailorRequestSchema = z.object({
   job: JobOpportunitySchema,
-  profile: MasterProfileSchema,
+  profile: TailorProfileSchema,
   selectedProjectIds: z.array(z.string()).default([]),
 });
 

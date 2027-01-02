@@ -35,7 +35,7 @@ export function generateGmailAppsScript(config: AppsScriptConfig): string {
   const intervalMinutes = config.intervalMinutes ?? 15;
 
   return `/**
- * DriveRadar — Auto Gmail Scanner & Calendar Reminder (Zero-Audit)
+ * DriveRadar — Auto Gmail Scanner & Calendar Reminder (Zero-OAuth)
  * Runs inside your own Google Account. Never auto-sends any email.
  *
  * Setup (takes ~2 minutes):

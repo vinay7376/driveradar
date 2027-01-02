@@ -84,7 +84,11 @@ export function EmailIntelView({
       }
       setResult(data.result);
       setDraftReply(data.result.draftReply ?? '');
-      onToast(`Detected: ${CATEGORY_META[data.result.category].label}`);
+      onToast(
+        data.result.riskLevel === 'danger'
+          ? 'Warning: Likely Scam / Fee Trap detected!'
+          : `Detected: ${CATEGORY_META[data.result.category].label}`
+      );
     } catch {
       setError('Network error while calling /api/email-intel.');
     } finally {
@@ -279,11 +283,19 @@ export function EmailIntelView({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
-                      CATEGORY_META[result.category].badgeClass
+                      result.riskLevel === 'danger'
+                        ? 'bg-red-500/12 text-[var(--danger)] border-red-500/30'
+                        : CATEGORY_META[result.category].badgeClass
                     }`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    {CATEGORY_META[result.category].label}
+                    {result.riskLevel === 'danger' ? (
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    )}
+                    {result.riskLevel === 'danger'
+                      ? 'Scam / Fee Trap'
+                      : CATEGORY_META[result.category].label}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${

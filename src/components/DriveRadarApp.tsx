@@ -390,7 +390,16 @@ export function DriveRadarApp() {
   const handleSelectView = (key: ViewKey) => {
     setView(key);
     setMobileNavOpen(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [view]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col lg:flex-row bg-[var(--bg)] text-[var(--fg)]">
