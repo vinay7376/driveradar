@@ -100,8 +100,11 @@ export function RadarView({
   const [search, setSearch] = useState('');
   const [batch, setBatch] = useState('all');
   const [workMode, setWorkMode] = useState<'all' | 'Remote' | 'Hybrid' | 'On-Site'>('all');
+  const [freshnessHours, setFreshnessHours] = useState<number>(0);
+  const [freshnessCutoffMs, setFreshnessCutoffMs] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<'match' | 'newest'>('match');
   const [techOnly, setTechOnly] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(24);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showAlerts, setShowAlerts] = useState(false);
 
@@ -123,6 +126,10 @@ export function RadarView({
       if (batch !== 'all' && !job.batch.includes(batch)) return false;
       if (workMode !== 'all' && job.workMode !== workMode) return false;
       if (initialCityFilter !== 'all' && job.city !== initialCityFilter) return false;
+      if (freshnessCutoffMs !== null) {
+        const ts = Date.parse(job.postedAt ?? '');
+        if (Number.isNaN(ts) || ts < freshnessCutoffMs) return false;
+      }
       if (q) {
         const hay = `${job.company} ${job.role} ${job.city} ${job.source} ${job.skills.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -134,7 +141,12 @@ export function RadarView({
       return [...list].sort((a, b) => Date.parse(b.postedAt ?? '') - Date.parse(a.postedAt ?? ''));
     }
     return [...list].sort((a, b) => computeJobMatch(b, profile).score - computeJobMatch(a, profile).score);
-  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, search, sortBy, profile]);
+  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, freshnessCutoffMs, search, sortBy, profile]);
+
+  const visibleJobs = useMemo(
+    () => filteredJobs.slice(0, visibleCount),
+    [filteredJobs, visibleCount]
+  );
 
   return (
     <div className="space-y-5">
@@ -277,6 +289,22 @@ export function RadarView({
           <option value="On-Site">On-Site</option>
         </select>
         <select
+          value={freshnessHours}
+          onChange={(e) => {
+            const hrs = Number(e.target.value);
+            setFreshnessHours(hrs);
+            setFreshnessCutoffMs(hrs > 0 ? Date.now() - hrs * 60 * 60 * 1000 : null);
+            setVisibleCount(24);
+          }}
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[108px]"
+        >
+          <option value={0}>Any Time</option>
+          <option value={1}>Last 1 hour</option>
+          <option value={24}>Last 24 hours</option>
+          <option value={168}>Last 7 days</option>
+          <option value={720}>Last 30 days</option>
+        </select>
+        <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'match' | 'newest')}
           className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[96px]"
@@ -353,7 +381,7 @@ export function RadarView({
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          {filteredJobs.map((job) => {
+          {visibleJobs.map((job) => {
             const match = computeJobMatch(job, profile);
             const eligibility = evaluateEligibility(job, profile);
             const empType = inferEmploymentType(job);
@@ -592,6 +620,21 @@ export function RadarView({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {!isLoading && filteredJobs.length > visibleCount && (
+        <div className="flex flex-col items-center gap-1.5 pt-1 pb-2">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((c) => c + 24)}
+            className="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-xs font-semibold shadow-sm transition"
+          >
+            Load 24 more roles ({filteredJobs.length - visibleCount} remaining)
+          </button>
+          <div className="text-[11px] text-[var(--fg-subtle)]">
+            Showing {visibleJobs.length} of {filteredJobs.length} for faster scrolling
+          </div>
         </div>
       )}
 
