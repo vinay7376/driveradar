@@ -17,8 +17,8 @@ describe('semantic-match Gemini embeddings helper', () => {
   });
 
   it('maps cosine similarity range to bounded 0-100 percentages', () => {
-    expect(cosineToPercent(0.3)).toBe(0);
-    expect(cosineToPercent(0.66)).toBe(50);
+    expect(cosineToPercent(0.7)).toBe(0);
+    expect(cosineToPercent(0.81)).toBe(50);
     expect(cosineToPercent(0.92)).toBe(100);
   });
 

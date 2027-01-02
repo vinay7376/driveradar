@@ -53,12 +53,12 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 /**
- * Maps raw gemini-embedding-001 SEMANTIC_SIMILARITY cosine (typically ~0.48–0.85)
- * to a readable 0–100% match score.
+ * Maps raw gemini-embedding-001 SEMANTIC_SIMILARITY cosine (tech JDs cluster ~0.76–0.86)
+ * to a readable, well-separated 0–100% match score.
  */
 export function cosineToPercent(cosine: number): number {
-  const low = 0.48;
-  const high = 0.84;
+  const low = 0.76;
+  const high = 0.86;
   const normalized = (cosine - low) / (high - low);
   return Math.max(0, Math.min(100, Math.round(normalized * 100)));
 }
