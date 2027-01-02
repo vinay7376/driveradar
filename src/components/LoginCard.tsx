@@ -51,8 +51,11 @@ export function LoginCard({
     const pub = getSupabasePublicEnv();
     if (!pub) return;
     let active = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3000);
     fetch(`${pub.url.replace(/\/+$/, '')}/auth/v1/settings`, {
       headers: { apikey: pub.anonKey },
+      signal: controller.signal,
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { external?: { google?: boolean } } | null) => {
@@ -60,10 +63,15 @@ export function LoginCard({
         setGoogleEnabled(Boolean(data.external.google));
       })
       .catch(() => {
-        // Leave null (allow click) if settings probe fails
+        // Leave null (allow click) if settings probe fails or times out
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
       });
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
   }, [configured]);
 

@@ -41,6 +41,12 @@ export async function getAuthenticatedUser(
     return null;
   }
 
+  // Fast path: skip Supabase network round-trip when the request has no Supabase auth cookie.
+  const cookieHeader = request.headers.get('cookie') ?? '';
+  if (!/\bsb-[a-z0-9-]+-auth-token/i.test(cookieHeader)) {
+    return null;
+  }
+
   try {
     const supabase = await createSupabaseServerClient();
     if (!supabase) return null;

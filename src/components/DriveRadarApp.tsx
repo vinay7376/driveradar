@@ -796,7 +796,11 @@ export function DriveRadarApp() {
         />
       )}
       {authOpen && (
-        <AuthModal onClose={() => setAuthOpen(false)} onToast={showToast} />
+        <AuthModal
+          initialAuthenticated={cloudAuthed}
+          onClose={() => setAuthOpen(false)}
+          onToast={showToast}
+        />
       )}
 
       {/* Mobile / Tablet Bottom Quick-Nav (iOS safe-area aware) */}

@@ -14,21 +14,29 @@ interface SessionState {
 export function AuthModal({
   onClose,
   onToast,
+  initialAuthenticated = false,
 }: {
   onClose: () => void;
   onToast: (msg: string) => void;
+  initialAuthenticated?: boolean;
 }) {
   const [state, setState] = useState<SessionState>({
-    loading: true,
-    authenticated: false,
+    loading: initialAuthenticated,
+    authenticated: initialAuthenticated,
     user: null,
   });
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
+
     async function load() {
       try {
-        const sessRes = await fetch('/api/v1/auth/session');
+        const sessRes = await fetch('/api/v1/auth/session', {
+          signal: controller.signal,
+          cache: 'no-store',
+        });
         const sess = (sessRes.ok ? await sessRes.json() : {}) as {
           authenticated?: boolean;
           user?: { userId: string; email: string; role: string } | null;
@@ -41,17 +49,21 @@ export function AuthModal({
         });
       } catch {
         if (!active) return;
-        setState({
+        setState((prev) => ({
           loading: false,
-          authenticated: false,
-          user: null,
+          authenticated: prev.authenticated,
+          user: prev.user,
           error: 'Could not verify your session right now. Your local data is still safe.',
-        });
+        }));
+      } finally {
+        window.clearTimeout(timer);
       }
     }
     void load();
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      controller.abort();
     };
   }, []);
 
@@ -105,10 +117,10 @@ export function AuthModal({
 
         {/* Body */}
         <div className="p-6 space-y-5 text-xs">
-          {state.loading ? (
-            <div className="py-8 flex flex-col items-center justify-center gap-2 text-[var(--fg-subtle)]">
-              <div className="w-8 h-8 rounded-full border-2 border-[var(--brand)]/30 border-t-[var(--brand)] animate-spin" />
-              <span>Checking your account…</span>
+          {state.loading && state.authenticated && !state.user ? (
+            <div className="py-6 flex flex-col items-center justify-center gap-2 text-[var(--fg-subtle)]">
+              <div className="w-7 h-7 rounded-full border-2 border-[var(--brand)]/30 border-t-[var(--brand)] animate-spin" />
+              <span>Loading your account…</span>
             </div>
           ) : state.authenticated && state.user ? (
             <div className="space-y-4">
