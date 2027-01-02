@@ -6,6 +6,7 @@ import { evaluateEligibility } from '@/lib/eligibility';
 import { computeJobMatch } from '@/lib/matcher';
 import { parseRawJobPost } from '@/lib/parser';
 import { isSafeHttpUrl, type JobOpportunity, type MasterProfile, type TrackerEntry } from '@/lib/types';
+import { MockInterviewPanel } from './MockInterviewPanel';
 
 /* ---------- Job Detail Modal ---------- */
 export function JobDetailModal({
@@ -640,14 +641,7 @@ export function SnapshotModal({
           <p className="text-[var(--fg-muted)] leading-relaxed">{entry.emailSnapshot || 'Bookmark saved — tailor and apply when ready.'}</p>
         </div>
 
-        <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
-          <div className="font-semibold mb-1">Likely Interview Questions (Based on What You Sent)</div>
-          <ul className="list-disc pl-4 space-y-1">
-            <li>Walk through architecture & tradeoffs inside <strong>{sentProjects[0]?.name ?? 'your primary project'}</strong>.</li>
-            <li>How did you measure performance or reliability gains?</li>
-            <li>Expect fundamentals directly tied to the saved JD snapshot.</li>
-          </ul>
-        </div>
+        <MockInterviewPanel entry={entry} sentProjects={sentProjects} />
       </div>
     </div>
   );
