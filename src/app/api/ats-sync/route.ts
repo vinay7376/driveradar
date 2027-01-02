@@ -4,12 +4,16 @@ import { upsertOpportunities } from '@/db/repositories/opportunities';
 import {
   deduplicateJobs,
   isFresherFriendlyTitle,
+  normalizeArbeitnowJob,
   normalizeAshbyJob,
   normalizeGreenhouseJob,
   normalizeLeverPosting,
+  normalizeRemotiveJob,
+  type ArbeitnowJob,
   type AshbyJob,
   type GreenhouseJob,
   type LeverPosting,
+  type RemotiveJob,
 } from '@/lib/ats-fetchers';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import type { JobOpportunity } from '@/lib/types';
@@ -227,6 +231,59 @@ export async function GET(request: Request) {
     await Promise.all(PUBLIC_BOARDS.slice(i, i + FETCH_BATCH_SIZE).map(fetchBoard));
   }
 
+  // Free, zero-key public remote/global job APIs (Remotive & Arbeitnow)
+  await Promise.allSettled([
+    (async () => {
+      try {
+        const res = await fetchWithTimeout('https://remotive.com/api/remote-jobs?category=software-dev&limit=25');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { jobs?: RemotiveJob[] };
+        const fresher = (data.jobs ?? []).filter(
+          (j) =>
+            isFresherFriendlyTitle(j.title) &&
+            /worldwide|anywhere|india|asia|global|remote/i.test(j.candidate_required_location ?? 'worldwide')
+        );
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map(normalizeRemotiveJob);
+        fetched.push(...jobs);
+        sourceStatus.push({ company: 'Remotive', provider: 'remotive', ok: true, count: jobs.length });
+      } catch (err) {
+        sourceStatus.push({
+          company: 'Remotive',
+          provider: 'remotive',
+          ok: false,
+          count: 0,
+          error: err instanceof Error ? err.message : 'Request failed',
+        });
+      }
+    })(),
+    (async () => {
+      try {
+        const res = await fetchWithTimeout('https://www.arbeitnow.com/api/job-board-api');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { data?: ArbeitnowJob[] };
+        const fresher = prioritizeIndia(
+          (data.data ?? []).filter(
+            (j) =>
+              isFresherFriendlyTitle(j.title) &&
+              (j.remote || INDIA_OR_REMOTE_RE.test(`${j.title} ${j.location ?? ''}`))
+          ),
+          (j) => `${j.title} ${j.location ?? ''}`
+        );
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map(normalizeArbeitnowJob);
+        fetched.push(...jobs);
+        sourceStatus.push({ company: 'Arbeitnow', provider: 'arbeitnow', ok: true, count: jobs.length });
+      } catch (err) {
+        sourceStatus.push({
+          company: 'Arbeitnow',
+          provider: 'arbeitnow',
+          ok: false,
+          count: 0,
+          error: err instanceof Error ? err.message : 'Request failed',
+        });
+      }
+    })(),
+  ]);
+
   const deduped = deduplicateJobs(fetched);
   const okBoards = sourceStatus.filter((s) => s.ok).length;
   const dbActive = isDatabaseConfigured();
@@ -244,7 +301,7 @@ export async function GET(request: Request) {
   const payload = {
     ok: true as const,
     liveReachable: okBoards > 0,
-    boardsChecked: PUBLIC_BOARDS.length,
+    boardsChecked: sourceStatus.length,
     boardsHealthy: okBoards,
     filteredOutSenior,
     syncedCount: deduped.length,

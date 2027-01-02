@@ -129,6 +129,82 @@ export function normalizeAshbyJob(company: string, raw: AshbyJob): JobOpportunit
   };
 }
 
+export interface RemotiveJob {
+  id: number | string;
+  title: string;
+  company_name: string;
+  url: string;
+  candidate_required_location?: string;
+  publication_date?: string;
+  salary?: string;
+  description?: string;
+}
+
+export function normalizeRemotiveJob(raw: RemotiveJob): JobOpportunity {
+  const description = cleanJobDescription(raw.description ?? '');
+  const loc = raw.candidate_required_location ?? 'Remote';
+  const combined = `${raw.title} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `rm_${raw.id}`,
+    externalKey: `remotive:${raw.id}`,
+    company: raw.company_name.trim() || 'Remote Company',
+    role: raw.title.trim(),
+    category: /intern|graduate|fresher|junior/i.test(raw.title) ? 'campus' : 'startup',
+    source: 'Remotive',
+    applyUrl: raw.url,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: 'Remote',
+    workMode: 'Remote',
+    ctc: raw.salary?.trim() || 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.publication_date ? new Date(raw.publication_date).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.title),
+    skills: skills.length > 0 ? skills : ['JavaScript', 'Git'],
+    description: description.slice(0, 600) || `${raw.title} at ${raw.company_name}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
+export interface ArbeitnowJob {
+  slug: string;
+  title: string;
+  company_name: string;
+  url: string;
+  location?: string;
+  remote?: boolean;
+  created_at?: number;
+  description?: string;
+}
+
+export function normalizeArbeitnowJob(raw: ArbeitnowJob): JobOpportunity {
+  const description = cleanJobDescription(raw.description ?? '');
+  const loc = raw.location ?? (raw.remote ? 'Remote' : '');
+  const combined = `${raw.title} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `an_${raw.slug.slice(0, 80)}`,
+    externalKey: `arbeitnow:${raw.slug}`,
+    company: raw.company_name.trim() || 'Tech Company',
+    role: raw.title.trim(),
+    category: /intern|graduate|fresher|junior/i.test(raw.title) ? 'campus' : 'startup',
+    source: 'Arbeitnow',
+    applyUrl: raw.url,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: raw.remote ? 'Remote' : detectCity(loc || combined),
+    workMode: raw.remote || /remote/i.test(loc) ? 'Remote' : /hybrid/i.test(combined) ? 'Hybrid' : 'On-Site',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.created_at ? new Date(raw.created_at * 1000).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.title),
+    skills: skills.length > 0 ? skills : ['Git', 'SQL'],
+    description: description.slice(0, 600) || `${raw.title} at ${raw.company_name}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
 const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
 const SENIOR_EXCLUDE_RE = /\b(senior|sr\.?|staff|principal|lead|tech lead|manager|director|head of|vp|vice president|architect|distinguished|evangelist|ii|iii|iv|3|4|5)\b/i;
 const NON_TECH_EXCLUDE_RE = /\b(product management|project management|program management|devrel|developer relations|developer advocate|marketing|designer|design|recruiter|recruiting|talent|legal|counsel|finance|accounting|hr|hrbp|human resources|people partner|people ops|operations|sales|account executive|customer success|solutions consultant|business analyst|business growth|business development|growth intern|partnership|content writer|copywriter|social media|community manager)\b/i;
