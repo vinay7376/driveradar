@@ -22,7 +22,7 @@ export interface LeverPosting {
   descriptionPlain?: string;
 }
 
-function stripHtml(html: string): string {
+export function cleanJobDescription(html: string): string {
   const decoded = html
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -31,6 +31,10 @@ function stripHtml(html: string): string {
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&');
   return decoded.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function stripHtml(html: string): string {
+  return cleanJobDescription(html);
 }
 
 export function normalizeGreenhouseJob(company: string, raw: GreenhouseJob): JobOpportunity {

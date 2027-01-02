@@ -1,6 +1,7 @@
 import { and, count, desc, eq, ilike, sql, type SQL } from 'drizzle-orm';
 import { getDb } from '../index';
 import { opportunities } from '../schema';
+import { cleanJobDescription } from '@/lib/ats-fetchers';
 import type { JobCategory, JobOpportunity } from '@/lib/types';
 
 export type OpportunityInsert = typeof opportunities.$inferInsert;
@@ -76,7 +77,7 @@ export function opportunityRowToJob(
     founderEmail: opts.includeFounderEmail ? (row.founderEmail ?? undefined) : undefined,
     isTech: row.isTech,
     skills: row.skills,
-    description: row.description,
+    description: cleanJobDescription(row.description),
     votes: voteCounts,
   };
 }
