@@ -6,8 +6,15 @@ Real loadable Manifest V3 Chrome Extension that autofills **Greenhouse, Lever, A
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top right)
 3. Click **Load unpacked**
-4. Select this `extension/` folder (`/home/antigravity/driveradar/extension`)
-5. Click the DriveRadar extension icon, fill your Master Profile once, click **Save Vault**, then open any supported job portal and hit **1-Click Autofill**.
+4. Select the `extension/` folder inside your cloned `driveradar` repository (works on Windows, macOS, and Linux)
+5. Click the DriveRadar extension icon, fill your Master Profile once (or import JSON from **Master Profile → Copy Extension JSON**), click **Save Vault**, then open any supported job portal and hit **1-Click Autofill**.
+
+## Package for Chrome Web Store
+Run from the repository root:
+```bash
+pnpm extension:pack
+```
+This validates `manifest.json` (MV3), syntax-checks `popup.js`, and creates `dist/driveradar-extension-mv3.zip`.
 
 ## Safety & Ethics
 - Does **not** bypass CAPTCHAs, OTPs, or logins
