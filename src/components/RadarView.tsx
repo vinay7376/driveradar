@@ -107,6 +107,9 @@ export function RadarView({
   const [visibleCount, setVisibleCount] = useState(24);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showAlerts, setShowAlerts] = useState(false);
+  const [semanticScores, setSemanticScores] = useState<Record<string, number> | null>(null);
+  const [semanticMode, setSemanticMode] = useState<'gemini-embedding-001' | 'semantic-clusters' | null>(null);
+  const [semanticLoading, setSemanticLoading] = useState(false);
 
   const stats = useMemo(() => {
     const tech = jobs.filter((j) => !isLikelyBpoTrap(j));
@@ -140,8 +143,45 @@ export function RadarView({
     if (sortBy === 'newest') {
       return [...list].sort((a, b) => Date.parse(b.postedAt ?? '') - Date.parse(a.postedAt ?? ''));
     }
-    return [...list].sort((a, b) => computeJobMatch(b, profile).score - computeJobMatch(a, profile).score);
-  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, freshnessCutoffMs, search, sortBy, profile]);
+    return [...list].sort((a, b) => {
+      const sa = semanticScores?.[a.id] ?? computeJobMatch(a, profile).score;
+      const sb = semanticScores?.[b.id] ?? computeJobMatch(b, profile).score;
+      return sb - sa;
+    });
+  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, freshnessCutoffMs, search, sortBy, profile, semanticScores]);
+
+  const handleSemanticMatch = async () => {
+    const profileText = [
+      profile.skills.length > 0 ? `Skills: ${profile.skills.join(', ')}` : '',
+      ...profile.projects.slice(0, 3).map((p) => `${p.name} (${p.stack.join(', ')}): ${p.bullets.join(' ')}`),
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    if (profileText.trim().length < 3 || filteredJobs.length === 0) return;
+    setSemanticLoading(true);
+    try {
+      const targetJobs = filteredJobs.slice(0, 40).map((j) => ({
+        id: j.id,
+        text: `${j.role} at ${j.company}. Skills: ${j.skills.join(', ')}. ${j.description.slice(0, 220)}`,
+      }));
+      const res = await fetch('/api/semantic-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profileText: profileText.slice(0, 2400), jobs: targetJobs }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        result?: { mode: 'gemini-embedding-001' | 'semantic-clusters'; scores: Record<string, number> };
+      } | null;
+      if (res.ok && data?.result) {
+        setSemanticScores(data.result.scores);
+        setSemanticMode(data.result.mode);
+        setSortBy('match');
+      }
+    } finally {
+      setSemanticLoading(false);
+    }
+  };
 
   const visibleJobs = useMemo(
     () => filteredJobs.slice(0, visibleCount),
@@ -211,7 +251,27 @@ export function RadarView({
           })}
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => void handleSemanticMatch()}
+            disabled={semanticLoading || (profile.skills.length === 0 && profile.projects.length === 0)}
+            title={
+              profile.skills.length === 0 && profile.projects.length === 0
+                ? 'Add skills or a project in Master Profile first'
+                : 'Rank top roles using Gemini Embeddings (React ↔ Next.js, Postgres ↔ SQL)'
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--brand)] bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold whitespace-nowrap transition disabled:opacity-50"
+          >
+            <Sparkles className={`w-3.5 h-3.5 ${semanticLoading ? 'animate-pulse' : ''}`} />
+            {semanticLoading
+              ? 'Embedding...'
+              : semanticMode === 'gemini-embedding-001'
+                ? 'AI Ranked'
+                : semanticMode === 'semantic-clusters'
+                  ? 'Smart Ranked'
+                  : 'AI Rank'}
+          </button>
           <button
             onClick={() => setShowAlerts(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--brand)]/40 bg-[var(--brand-soft)]/30 hover:bg-[var(--brand-soft)]/60 text-xs font-semibold text-[var(--brand)] whitespace-nowrap transition"
@@ -431,18 +491,28 @@ export function RadarView({
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div
-                          className={`text-sm font-bold font-mono tabular-nums ${
-                            match.score >= 75
-                              ? 'text-[var(--success)]'
-                              : match.score >= 55
-                                ? 'text-[var(--warning)]'
-                                : 'text-[var(--fg-subtle)]'
-                          }`}
-                        >
-                          {match.score}%
-                        </div>
-                        <div className="text-xs text-[var(--fg-subtle)] leading-none">match</div>
+                        {(() => {
+                          const aiScore = semanticScores?.[job.id];
+                          const displayScore = aiScore ?? match.score;
+                          return (
+                            <>
+                              <div
+                                className={`text-sm font-bold font-mono tabular-nums ${
+                                  displayScore >= 75
+                                    ? 'text-[var(--success)]'
+                                    : displayScore >= 55
+                                      ? 'text-[var(--warning)]'
+                                      : 'text-[var(--fg-subtle)]'
+                                }`}
+                              >
+                                {displayScore}%
+                              </div>
+                              <div className={`text-[10.5px] leading-none ${aiScore !== undefined ? 'text-[var(--brand)] font-semibold' : 'text-[var(--fg-subtle)]'}`}>
+                                {aiScore !== undefined ? 'AI match' : 'match'}
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
