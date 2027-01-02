@@ -7,7 +7,10 @@ import {
   FileText,
   Mail,
   MapPin,
+  Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Radar,
   RefreshCw,
@@ -15,6 +18,7 @@ import {
   RotateCcw,
   Sun,
   User,
+  X,
   Zap,
 } from 'lucide-react';
 import { deduplicateJobs } from '@/lib/ats-fetchers';
@@ -94,6 +98,8 @@ export function DriveRadarApp() {
   const [snapshotEntry, setSnapshotEntry] = useState<TrackerEntry | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [cloudAuthed, setCloudAuthed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -103,6 +109,8 @@ export function DriveRadarApp() {
       setState(loadAppState());
       const savedTheme = window.localStorage.getItem('driveradar_theme_v1');
       if (savedTheme === 'dark') setDark(true);
+      const savedCollapsed = window.localStorage.getItem('driveradar_sidebar_collapsed_v1');
+      if (savedCollapsed === '1') setSidebarCollapsed(true);
       setHydrated(true);
     });
     return () => {
@@ -169,9 +177,16 @@ export function DriveRadarApp() {
   }, [dark, hydrated]);
 
   useEffect(() => {
+    if (hydrated) {
+      window.localStorage.setItem('driveradar_sidebar_collapsed_v1', sidebarCollapsed ? '1' : '0');
+    }
+  }, [sidebarCollapsed, hydrated]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (detailJob) setDetailJob(null);
+      if (mobileNavOpen) setMobileNavOpen(false);
+      else if (detailJob) setDetailJob(null);
       else if (pasteOpen) setPasteOpen(false);
       else if (founderPostOpen) setFounderPostOpen(false);
       else if (autofillJob) setAutofillJob(null);
@@ -180,7 +195,7 @@ export function DriveRadarApp() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detailJob, pasteOpen, founderPostOpen, autofillJob, snapshotEntry, authOpen]);
+  }, [mobileNavOpen, detailJob, pasteOpen, founderPostOpen, autofillJob, snapshotEntry, authOpen]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -371,12 +386,34 @@ export function DriveRadarApp() {
 
   const [title, subtitle] = VIEW_META[view];
 
+  const handleSelectView = (key: ViewKey) => {
+    setView(key);
+    setMobileNavOpen(false);
+  };
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg)] text-[var(--fg)]">
-      {/* Sidebar */}
-      <aside className="lg:w-64 shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col lg:sticky lg:top-0 lg:h-screen">
-        <div className="px-4 py-4 border-b border-[var(--border)] flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div className="min-h-[100dvh] flex flex-col lg:flex-row bg-[var(--bg)] text-[var(--fg)]">
+      {/* Mobile / Tablet Drawer Backdrop */}
+      {mobileNavOpen && (
+        <div
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar (Slide-over drawer on < lg, collapsible icon-rail on lg+) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-[var(--sidebar)] border-r border-[var(--border)] flex flex-col safe-pt safe-pb transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:sticky lg:top-0 lg:h-[100dvh] lg:shrink-0 lg:transition-[width] lg:duration-200 ${
+          mobileNavOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        } ${sidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-64'}`}
+      >
+        <div
+          className={`px-3.5 py-3.5 border-b border-[var(--border)] flex items-center ${
+            sidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between'
+          } gap-2`}
+        >
+          <div className={`flex items-center gap-2.5 min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
             <div className="w-9 h-9 rounded-xl bg-[var(--brand)] text-[var(--brand-fg)] flex items-center justify-center shrink-0 shadow-sm">
               <Radar className="w-4.5 h-4.5" />
             </div>
@@ -387,28 +424,49 @@ export function DriveRadarApp() {
               </div>
             </div>
           </div>
+
+          {/* Desktop Collapse / Expand Toggle Button */}
           <button
-            onClick={() => setDark((d) => !d)}
-            className="lg:hidden p-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)]"
-            aria-label="Toggle theme"
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[var(--fg-subtle)] hover:text-[var(--fg)] transition shrink-0"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar to icons'}
           >
-            {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
+
+          {/* Mobile Drawer Close Button */}
+          <button
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)]"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <nav className="flex lg:flex-col gap-3 p-2.5 overflow-x-auto no-scrollbar whitespace-nowrap">
+        <nav className={`flex-1 overflow-y-auto no-scrollbar flex flex-col gap-3 p-2.5 ${sidebarCollapsed ? 'lg:px-2 lg:items-center' : ''}`}>
           {NAV_GROUPS.map((group) => (
-            <div key={group.heading} className="flex lg:flex-col gap-0.5">
-              <div className="hidden lg:block px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]/80">
+            <div key={group.heading} className={`flex flex-col gap-0.5 ${sidebarCollapsed ? 'lg:w-full lg:items-center' : ''}`}>
+              <div
+                className={`px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--fg-subtle)]/80 ${
+                  sidebarCollapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 {group.heading}
               </div>
               {group.items.map(({ key, label, icon: Icon }) => {
                 const active = view === key;
+                const badge = key === 'radar' ? techJobCount : key === 'tracker' ? state.tracker.length : null;
                 return (
                   <button
                     key={key}
-                    onClick={() => setView(key)}
-                    className={`relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition shrink-0 ${
+                    onClick={() => handleSelectView(key)}
+                    title={sidebarCollapsed ? `${label}${badge !== null ? ` (${badge})` : ''}` : undefined}
+                    aria-label={label}
+                    className={`relative flex items-center gap-2.5 rounded-xl text-sm transition shrink-0 min-h-[40px] ${
+                      sidebarCollapsed ? 'lg:w-11 lg:h-11 lg:justify-center lg:px-0 px-3 py-2' : 'w-full px-3 py-2'
+                    } ${
                       active
                         ? 'bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] font-semibold shadow-sm'
                         : 'text-[var(--fg-subtle)] hover:bg-[var(--surface-muted)]/70 hover:text-[var(--fg)]'
@@ -417,32 +475,31 @@ export function DriveRadarApp() {
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[var(--brand)]"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-[var(--brand)]"
                       />
                     )}
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{label}</span>
-                    {key === 'radar' && (
+                    <Icon className="w-4.5 h-4.5 lg:w-4 lg:h-4 shrink-0" />
+                    <span className={sidebarCollapsed ? 'lg:hidden truncate' : 'truncate'}>{label}</span>
+                    {badge !== null && (
                       <span
-                        className={`ml-auto text-[11px] px-1.5 py-0.5 rounded-md font-mono tabular-nums ${
+                        className={`${
+                          sidebarCollapsed
+                            ? 'lg:hidden'
+                            : ''
+                        } ml-auto text-[11px] px-1.5 py-0.5 rounded-md font-mono tabular-nums ${
                           active
                             ? 'bg-[var(--surface)]/80 text-[var(--brand-soft-fg)]'
                             : 'bg-[var(--bg)] border border-[var(--border)] text-[var(--fg-muted)]'
                         }`}
                       >
-                        {techJobCount}
+                        {badge}
                       </span>
                     )}
-                    {key === 'tracker' && (
+                    {badge !== null && sidebarCollapsed && (
                       <span
-                        className={`ml-auto text-[11px] px-1.5 py-0.5 rounded-md font-mono tabular-nums ${
-                          active
-                            ? 'bg-[var(--surface)]/80 text-[var(--brand-soft-fg)]'
-                            : 'bg-[var(--bg)] border border-[var(--border)] text-[var(--fg-muted)]'
-                        }`}
-                      >
-                        {state.tracker.length}
-                      </span>
+                        aria-hidden="true"
+                        className="hidden lg:block absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--brand)]"
+                      />
                     )}
                   </button>
                 );
@@ -451,8 +508,28 @@ export function DriveRadarApp() {
           ))}
         </nav>
 
-        <div className="hidden lg:block mt-auto p-3 border-t border-[var(--border)] space-y-2.5">
-          <div className="card-3d p-3.5 rounded-2xl space-y-2.5">
+        <div className={`mt-auto p-3 border-t border-[var(--border)] space-y-2.5 ${sidebarCollapsed ? 'lg:p-2 lg:flex lg:flex-col lg:items-center' : ''}`}>
+          {sidebarCollapsed ? (
+            <div className="hidden lg:flex flex-col items-center gap-2">
+              <div
+                title={`Profile Ready: ${readiness}%`}
+                className="w-10 h-10 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] flex items-center justify-center text-[11px] font-mono font-bold text-[var(--success)] tabular-nums"
+              >
+                {readiness}%
+              </div>
+              <button
+                onClick={() => state.jobs[0] && setAutofillJob(state.jobs[0])}
+                disabled={!state.jobs[0]}
+                title="Autofill Preview"
+                aria-label="Autofill Preview"
+                className="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] flex items-center justify-center text-[var(--brand)] transition disabled:opacity-50"
+              >
+                <Zap className="w-4 h-4" />
+              </button>
+            </div>
+          ) : null}
+
+          <div className={`card-3d p-3.5 rounded-2xl space-y-2.5 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold">Profile Ready</span>
               <span className="font-mono font-bold text-[var(--success)] tabular-nums">{readiness}%</span>
@@ -464,7 +541,10 @@ export function DriveRadarApp() {
               />
             </div>
             <button
-              onClick={() => state.jobs[0] && setAutofillJob(state.jobs[0])}
+              onClick={() => {
+                setMobileNavOpen(false);
+                if (state.jobs[0]) setAutofillJob(state.jobs[0]);
+              }}
               disabled={!state.jobs[0]}
               className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:bg-[var(--surface-muted)] text-xs font-semibold transition disabled:opacity-50"
             >
@@ -472,7 +552,7 @@ export function DriveRadarApp() {
               Autofill Preview
             </button>
           </div>
-          <div className="text-[11px] text-[var(--fg-subtle)] px-1 leading-snug">
+          <div className={`text-[11px] text-[var(--fg-subtle)] px-1 leading-snug ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
             Live Radar · 62 ATS boards · MV3 ext.
           </div>
         </div>
@@ -480,61 +560,71 @@ export function DriveRadarApp() {
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 flex flex-col">
-        <header className="glass-header sticky top-0 z-20 px-4 sm:px-6 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">{title}</h1>
-            <p className="text-[11px] sm:text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
+        <header className="glass-header sticky top-0 z-20 safe-pt px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] shrink-0"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-4.5 h-4.5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base lg:text-lg font-bold tracking-tight truncate">{title}</h1>
+              <p className="hidden sm:block text-[11px] sm:text-xs text-[var(--fg-subtle)] truncate">{subtitle}</p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={handleSyncAts}
               disabled={syncingAts}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition disabled:opacity-60"
+              title="Sync ATS boards"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAts ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Sync ATS</span>
+              <span className="hidden md:inline">Sync ATS</span>
             </button>
             <button
               onClick={() => setFounderPostOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--brand)]/60 text-[var(--brand)] bg-[var(--surface)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--brand)]/60 text-[var(--brand)] bg-[var(--surface)] hover:bg-[var(--brand-soft)]/50 text-xs font-semibold transition"
             >
               <Rocket className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Founder Post</span>
+              <span className="hidden md:inline">Founder Post</span>
             </button>
             <button
               onClick={() => setPasteOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition shadow-sm"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold transition shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              Paste JD
+              <span className="hidden sm:inline">Paste JD</span>
             </button>
             <button
               onClick={() => setDark((d) => !d)}
-              className="hidden lg:inline-flex p-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] transition"
+              className="inline-flex items-center justify-center p-2 sm:p-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] transition"
               aria-label="Toggle dark mode"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <button
               onClick={() => setAuthOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
               title="Account"
             >
               <User className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{cloudAuthed ? 'Synced' : 'Account'}</span>
+              <span className="hidden md:inline">{cloudAuthed ? 'Synced' : 'Account'}</span>
             </button>
             <button
               onClick={handleReset}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs text-[var(--fg-subtle)] transition"
               title="Clear Local Cache"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Reset</span>
+              <span className="hidden xl:inline">Reset</span>
             </button>
           </div>
         </header>
 
-        <div className="p-4 sm:p-6 flex-1 min-w-0">
+        <div className="p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 flex-1 min-w-0">
           {view === 'radar' && (
             <RadarView
               jobs={state.jobs}
@@ -703,9 +793,47 @@ export function DriveRadarApp() {
         <AuthModal onClose={() => setAuthOpen(false)} onToast={showToast} />
       )}
 
+      {/* Mobile / Tablet Bottom Quick-Nav (iOS safe-area aware) */}
+      <nav
+        aria-label="Quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-header border-t border-[var(--border)] safe-bottom-nav px-2 pt-1.5"
+      >
+        <div className="grid grid-cols-5 gap-1">
+          {[
+            { key: 'radar' as const, label: 'Radar', icon: Radar },
+            { key: 'heatmap' as const, label: 'Map', icon: MapPin },
+            { key: 'tailor' as const, label: 'Tailor', icon: FileText },
+            { key: 'tracker' as const, label: 'Tracker', icon: Columns3 },
+          ].map(({ key, label, icon: Icon }) => {
+            const active = view === key;
+            return (
+              <button
+                key={key}
+                onClick={() => handleSelectView(key)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium transition ${
+                  active
+                    ? 'text-[var(--brand)] bg-[var(--brand-soft)]/70 font-semibold'
+                    : 'text-[var(--fg-subtle)] hover:text-[var(--fg)]'
+                }`}
+              >
+                <Icon className="w-4.5 h-4.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+          <button
+            onClick={() => setMobileNavOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-medium text-[var(--fg-subtle)] hover:text-[var(--fg)] transition"
+          >
+            <Menu className="w-4.5 h-4.5" />
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
+
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-[60] px-4 py-2.5 rounded-xl bg-[var(--fg)] text-[var(--bg)] text-xs font-medium shadow-lg">
+        <div className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 left-4 sm:left-auto z-[60] px-4 py-2.5 rounded-xl bg-[var(--fg)] text-[var(--bg)] text-xs font-medium shadow-lg text-center sm:text-left">
           {toastMsg}
         </div>
       )}
