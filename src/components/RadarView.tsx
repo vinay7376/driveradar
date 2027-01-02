@@ -102,7 +102,8 @@ export function RadarView({
   const [workMode, setWorkMode] = useState<'all' | 'Remote' | 'Hybrid' | 'On-Site'>('all');
   const [freshnessHours, setFreshnessHours] = useState<number>(0);
   const [freshnessCutoffMs, setFreshnessCutoffMs] = useState<number | null>(null);
-  const [sortBy, setSortBy] = useState<'match' | 'newest'>('match');
+  const [sortBy, setSortBy] = useState<'match' | 'newest'>('newest');
+  const [expFilter, setExpFilter] = useState<'all' | 'fresher' | '0-1' | '1-2' | '2-3' | '3+'>('all');
   const [techOnly, setTechOnly] = useState(true);
   const [visibleCount, setVisibleCount] = useState(24);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -122,6 +123,24 @@ export function RadarView({
   }, [jobs, tracker.length]);
 
   const filteredJobs = useMemo(() => {
+    const matchesExperience = (job: JobOpportunity): boolean => {
+      if (expFilter === 'all') return true;
+      const text = `${job.role} ${job.description}`.toLowerCase();
+      if (expFilter === 'fresher') {
+        return /\b(intern|fresher|new grad|graduate|trainee|entry[\s-]?level|0\s*[-–to]+\s*1\s*(?:yr|year)|no experience)\b/i.test(text);
+      }
+      if (expFilter === '0-1') {
+        return /\b(0\s*[-–to]+\s*1|1\s*\+?\s*(?:yr|year)|intern|fresher|new grad|entry[\s-]?level|junior)\b/i.test(text);
+      }
+      if (expFilter === '1-2') {
+        return /\b(1\s*[-–to]+\s*2|2\s*\+?\s*(?:yr|year)|1\+\s*(?:yr|year)|junior|associate)\b/i.test(text);
+      }
+      if (expFilter === '2-3') {
+        return /\b(2\s*[-–to]+\s*3|3\s*\+?\s*(?:yr|year)|2\+\s*(?:yr|year)|mid[\s-]?level)\b/i.test(text);
+      }
+      return /\b([3-9]\s*\+?\s*(?:yr|year)|3\s*[-–to]+\s*[45]|4\s*[-–to]+\s*[56]|experienced)\b/i.test(text);
+    };
+
     const q = search.trim().toLowerCase();
     const list = jobs.filter((job) => {
       if (techOnly && isLikelyBpoTrap(job)) return false;
@@ -129,6 +148,7 @@ export function RadarView({
       if (batch !== 'all' && !job.batch.includes(batch)) return false;
       if (workMode !== 'all' && job.workMode !== workMode) return false;
       if (initialCityFilter !== 'all' && job.city !== initialCityFilter) return false;
+      if (!matchesExperience(job)) return false;
       if (freshnessCutoffMs !== null) {
         const ts = Date.parse(job.postedAt ?? '');
         if (Number.isNaN(ts) || ts < freshnessCutoffMs) return false;
@@ -148,7 +168,7 @@ export function RadarView({
       const sb = semanticScores?.[b.id] ?? computeJobMatch(b, profile).score;
       return sb - sa;
     });
-  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, freshnessCutoffMs, search, sortBy, profile, semanticScores]);
+  }, [jobs, techOnly, category, batch, workMode, initialCityFilter, expFilter, freshnessCutoffMs, search, sortBy, profile, semanticScores]);
 
   const handleSemanticMatch = async () => {
     const profileText = [
@@ -327,6 +347,21 @@ export function RadarView({
           <option value="2025">2025 Batch</option>
         </select>
         <select
+          value={expFilter}
+          onChange={(e) => {
+            setExpFilter(e.target.value as 'all' | 'fresher' | '0-1' | '1-2' | '2-3' | '3+');
+            setVisibleCount(24);
+          }}
+          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[118px]"
+        >
+          <option value="all">All Exp</option>
+          <option value="fresher">Fresher / Intern</option>
+          <option value="0-1">0–1 yr</option>
+          <option value="1-2">1–2 yrs</option>
+          <option value="2-3">2–3 yrs</option>
+          <option value="3+">3–4+ yrs</option>
+        </select>
+        <select
           value={initialCityFilter}
           onChange={(e) => onCityFilterChange(e.target.value)}
           className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[116px]"
@@ -369,8 +404,8 @@ export function RadarView({
           onChange={(e) => setSortBy(e.target.value as 'match' | 'newest')}
           className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[96px]"
         >
-          <option value="match">Match</option>
           <option value="newest">Newest</option>
+          <option value="match">Match</option>
         </select>
         <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none whitespace-nowrap">
           <input
