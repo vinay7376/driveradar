@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  AlertTriangle,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
   ExternalLink,
   Mail,
   Plus,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -213,6 +215,20 @@ export function EmailIntelView({
               >
                 Sample Interview
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFrom('hr.jobs2027@gmail.com');
+                  setSubject('Urgent Selection — Software Trainee');
+                  setBody(
+                    'Congratulations! You are selected directly without interview.\nPlease pay Rs 1500 refundable registration fee via UPI within 2 hours to confirm your laptop dispatch and training slot.\nAlso a 2-year bond applies with original certificates submission.\n\nMessage on WhatsApp only.'
+                  );
+                  setError('');
+                }}
+                className="px-2 py-0.5 rounded-full border border-[var(--danger)]/40 bg-[var(--danger)]/5 hover:border-[var(--danger)] text-[var(--danger)] text-[11px] font-medium transition"
+              >
+                Sample Scam
+              </button>
             </div>
           </div>
 
@@ -259,14 +275,26 @@ export function EmailIntelView({
           ) : (
             <div className="card-elevated rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
-                    CATEGORY_META[result.category].badgeClass
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {CATEGORY_META[result.category].label}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${
+                      CATEGORY_META[result.category].badgeClass
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {CATEGORY_META[result.category].label}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
+                      result.mode === 'gemini'
+                        ? 'bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] border-[var(--brand)]/25'
+                        : 'bg-[var(--surface-muted)] text-[var(--fg-subtle)] border-[var(--border)]'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    {result.mode === 'gemini' ? 'Gemini AI' : 'Smart Rules'}
+                  </span>
+                </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {result.deadline && (
                     <button
@@ -316,6 +344,41 @@ export function EmailIntelView({
                     Save to Tracker ({result.suggestedTrackerStatus.toUpperCase()})
                   </button>
                 </div>
+              </div>
+
+              {/* Scam / Bond Trap Safety Banner */}
+              <div
+                className={`p-3 rounded-xl border space-y-1.5 ${
+                  result.riskLevel === 'danger'
+                    ? 'bg-red-500/10 border-red-500/35 text-[var(--danger)]'
+                    : result.riskLevel === 'caution'
+                      ? 'bg-amber-500/10 border-amber-500/35 text-[var(--warning)]'
+                      : 'bg-emerald-500/8 border-emerald-500/25 text-[var(--success)]'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-semibold">
+                  {result.riskLevel === 'danger' ? (
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                  ) : result.riskLevel === 'caution' ? (
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {result.riskLevel === 'danger'
+                      ? 'High Risk — Likely Scam / Fee Trap'
+                      : result.riskLevel === 'caution'
+                        ? 'Caution — Review Terms Carefully'
+                        : 'Looks Safe — No Scam or Bond Trap Detected'}
+                  </span>
+                </div>
+                {result.redFlags.length > 0 && (
+                  <ul className="list-disc pl-5 space-y-0.5 text-[11.5px] text-[var(--fg-muted)]">
+                    {result.redFlags.map((flag) => (
+                      <li key={flag}>{flag}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <p className="text-[var(--fg-muted)] leading-relaxed">{result.summary}</p>

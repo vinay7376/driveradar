@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { analyzeHiringEmail, EmailIntelInputSchema } from '@/lib/email-intel';
+import { analyzeHiringEmailWithAI, EmailIntelInputSchema } from '@/lib/email-intel';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
@@ -26,6 +26,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = analyzeHiringEmail(parsed.data);
+  const result = await analyzeHiringEmailWithAI(parsed.data);
   return NextResponse.json({ ok: true, result }, { status: 200 });
 }

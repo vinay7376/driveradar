@@ -55,5 +55,30 @@ describe('email-intel hiring email analyzer', () => {
     expect(res.suggestedTrackerStatus).toBe('offer');
     expect(res.deadline).toMatch(/12 Jan 2027/i);
     expect(res.draftReply).toMatch(/extending the offer/i);
+    expect(res.riskLevel).toBe('safe');
+    expect(res.redFlags).toEqual([]);
+  });
+
+  it('flags registration fee / UPI scam emails as danger and suppresses reply draft', () => {
+    const res = analyzeHiringEmail({
+      from: 'hr.hiring2027@gmail.com',
+      subject: 'Urgent Selection — Pay Registration Fee',
+      body: 'Congratulations! You are selected. Please pay Rs 1500 refundable deposit via UPI within 2 hours to confirm your laptop and training fee.',
+    });
+
+    expect(res.riskLevel).toBe('danger');
+    expect(res.redFlags.length).toBeGreaterThanOrEqual(2);
+    expect(res.draftReply).toBeNull();
+  });
+
+  it('flags service bond and original document clauses as caution', () => {
+    const res = analyzeHiringEmail({
+      from: 'careers@examplecorp.in',
+      subject: 'Offer Letter — Junior Developer',
+      body: 'We are pleased to offer you the Junior Developer role. Note there is a 2-year bond with penalty of Rs 2,00,000 and you must submit original certificates on joining.',
+    });
+
+    expect(res.riskLevel).toBe('caution');
+    expect(res.redFlags.some((f) => /bond/i.test(f))).toBe(true);
   });
 });

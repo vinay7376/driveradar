@@ -18,7 +18,11 @@ export const EmailIntelInputSchema = z.object({
 });
 export type EmailIntelInput = z.infer<typeof EmailIntelInputSchema>;
 
+export const EmailRiskLevelSchema = z.enum(['safe', 'caution', 'danger']);
+export type EmailRiskLevel = z.infer<typeof EmailRiskLevelSchema>;
+
 export interface EmailIntelResult {
+  mode: 'gemini' | 'deterministic';
   category: EmailCategory;
   confidence: 'high' | 'medium' | 'low';
   suggestedTrackerStatus: TrackerStatus;
@@ -28,6 +32,8 @@ export interface EmailIntelResult {
   actionLinks: string[];
   summary: string;
   draftReply: string | null;
+  riskLevel: EmailRiskLevel;
+  redFlags: string[];
 }
 
 const OA_RE =
@@ -40,6 +46,17 @@ const REJECTION_RE =
   /\b(regret to inform|unfortunately.{0,35}(not|unable)|not moving forward|decided to proceed with other|other candidates|application was not selected)\b/i;
 const DRIVE_RE =
   /\b(walk-?in drive|campus drive|off-?campus|hiring drive|recruitment drive|registration link|apply before|we are hiring)\b/i;
+
+const FEE_SCAM_RE =
+  /\b(registration fee|security deposit|refundable deposit|training fee|laptop deposit|verification fee|pay\s+(?:rs\.?|inr|₹)?\s*\d|upi|gpay|phonepe|paytm)\b/i;
+const BOND_TRAP_RE =
+  /\b(\d+\s*[-]?\s*(?:year|yr|month)s?\s+bond|service agreement|liquidated damages|penalty of|submit original (?:documents|certificates|marksheet|degree)|withhold(?:ing)? original)\b/i;
+const UNPAID_TRAP_RE =
+  /\b(unpaid internship|no stipend|zero stipend|certificate[- ]only|pay to intern|stipend will not be provided)\b/i;
+const MESSENGER_ONLY_RE =
+  /\b(whatsapp only|dm on telegram|contact on telegram|message on whatsapp|reach out on whatsapp)\b/i;
+const URGENCY_PAYMENT_RE =
+  /\b(pay within \d+|limited seats.{0,25}pay|urgent.{0,30}(fee|deposit|payment)|confirm.{0,20}by paying)\b/i;
 
 const DEADLINE_RE =
   /\b(?:deadline|due|before|by|expires?\s+on|scheduled\s+(?:for|on)|last date|on)\s*[:\-]?\s*((?:\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?(?:\s+\d{2,4})?|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|tomorrow|today)(?:[,\s]+(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:AM|PM)(?:\s*IST)?)?)/i;
@@ -102,8 +119,10 @@ function extractSafeLinks(text: string): string[] {
 function buildDraftReply(
   category: EmailCategory,
   company: string | null,
-  role: string | null
+  role: string | null,
+  riskLevel: EmailRiskLevel
 ): string | null {
+  if (riskLevel === 'danger') return null;
   const target = company ? `the ${company} team` : 'the hiring team';
   const roleLabel = role ?? 'this role';
 
@@ -117,6 +136,47 @@ function buildDraftReply(
     return `Hi ${target},\n\nThank you for sharing the assessment link for ${roleLabel}. I have noted the deadline and will complete it on time. Please let me know if I should keep any specific guidelines in mind.\n\nBest regards,`;
   }
   return null;
+}
+
+/**
+ * Rule-based scam, fee, unpaid trap, and service-bond detector tailored for Indian freshers.
+ */
+export function detectScamRedFlags(
+  from: string,
+  subject: string,
+  body: string
+): { riskLevel: EmailRiskLevel; redFlags: string[] } {
+  const fullText = `${subject}\n${body}`;
+  const flags: string[] = [];
+  let isDanger = false;
+
+  if (FEE_SCAM_RE.test(fullText)) {
+    isDanger = true;
+    flags.push('Asks for money, registration/training fee, deposit, or UPI payment — real companies never charge candidates.');
+  }
+  if (URGENCY_PAYMENT_RE.test(fullText)) {
+    isDanger = true;
+    flags.push('High-pressure urgency combined with payment request detected (common job scam tactic).');
+  }
+  if (BOND_TRAP_RE.test(fullText)) {
+    flags.push('Mentions a service bond, penalty clause, or submitting original documents — read carefully before signing.');
+  }
+  if (UNPAID_TRAP_RE.test(fullText)) {
+    flags.push('Looks like an unpaid / certificate-only or pay-to-intern opportunity.');
+  }
+  if (MESSENGER_ONLY_RE.test(fullText)) {
+    flags.push('Pushes you to WhatsApp or Telegram instead of an official email/ATS portal.');
+  }
+
+  const emailMatch = from.match(/@([a-z0-9.-]+\.[a-z]{2,})/i);
+  if (emailMatch && FREE_EMAIL_DOMAINS.has(emailMatch[1].toLowerCase())) {
+    if (isDanger || /\b(hr|recruiting|talent|interview|offer|selection)\b/i.test(fullText)) {
+      flags.push(`Sent from a free personal domain (@${emailMatch[1].toLowerCase()}) rather than a verified company domain.`);
+    }
+  }
+
+  const riskLevel: EmailRiskLevel = isDanger ? 'danger' : flags.length > 0 ? 'caution' : 'safe';
+  return { riskLevel, redFlags: flags };
 }
 
 /**
@@ -164,9 +224,15 @@ export function analyzeHiringEmail(input: EmailIntelInput): EmailIntelResult {
   const deadlineMatch = fullText.match(DEADLINE_RE);
   const deadline = deadlineMatch?.[1]?.trim() ?? null;
   const actionLinks = extractSafeLinks(parsed.body);
-  const draftReply = buildDraftReply(category, company, role);
+  const { riskLevel, redFlags } = detectScamRedFlags(parsed.from, parsed.subject, parsed.body);
+  const draftReply = buildDraftReply(category, company, role, riskLevel);
+
+  if (riskLevel === 'danger') {
+    summary = 'High-risk scam/fee trap detected! Do NOT pay any money or share sensitive IDs.';
+  }
 
   return {
+    mode: 'deterministic',
     category,
     confidence,
     suggestedTrackerStatus,
@@ -176,5 +242,123 @@ export function analyzeHiringEmail(input: EmailIntelInput): EmailIntelResult {
     actionLinks,
     summary,
     draftReply,
+    riskLevel,
+    redFlags,
   };
+}
+
+const GeminiEmailIntelSchema = z.object({
+  category: EmailCategorySchema,
+  confidence: z.enum(['high', 'medium', 'low']),
+  suggestedTrackerStatus: z.enum(['saved', 'applied', 'oa', 'interview', 'offer', 'rejected']),
+  company: z.string().nullable().optional(),
+  role: z.string().nullable().optional(),
+  deadline: z.string().nullable().optional(),
+  summary: z.string().min(8),
+  draftReply: z.string().nullable().optional(),
+  riskLevel: EmailRiskLevelSchema,
+  redFlags: z.array(z.string()).default([]),
+});
+
+function mergeRiskLevel(a: EmailRiskLevel, b: EmailRiskLevel): EmailRiskLevel {
+  const rank: Record<EmailRiskLevel, number> = { safe: 0, caution: 1, danger: 2 };
+  return rank[a] >= rank[b] ? a : b;
+}
+
+/**
+ * AI-powered Email Intelligence + Scam/Bond Trap Detector using GEMINI_API_KEY.
+ * Always keeps deterministic link validation and safety red-flag floor so a real scam is never missed.
+ */
+export async function analyzeHiringEmailWithAI(
+  input: EmailIntelInput,
+  apiKey: string | undefined = process.env.GEMINI_API_KEY
+): Promise<EmailIntelResult> {
+  const baseline = analyzeHiringEmail(input);
+
+  if (!apiKey || apiKey.trim().length === 0) {
+    return baseline;
+  }
+
+  const prompt = [
+    'You are DriveRadar Email Intelligence — an expert Indian fresher career safety & HR email analyzer.',
+    'Analyze the hiring email below and return STRICT JSON ONLY with keys:',
+    'category ("oa_invite"|"interview_invite"|"offer"|"rejection"|"drive_announcement"|"general"),',
+    'confidence ("high"|"medium"|"low"),',
+    'suggestedTrackerStatus ("saved"|"applied"|"oa"|"interview"|"offer"|"rejected"),',
+    'company (string|null), role (string|null), deadline (string|null),',
+    'summary (1-2 crisp sentences, direct advice),',
+    'draftReply (string|null — null for rejections or danger scams; otherwise polite short reply),',
+    'riskLevel ("safe"|"caution"|"danger" — danger for registration/training fees, deposits, UPI scams, or urgent payment traps; caution for service bonds, original doc retention, unpaid traps, personal email domains, or WhatsApp-only contact),',
+    'redFlags (array of short concrete warning strings, empty array if clean).',
+    'NEVER invent facts not present in the email.',
+    `FROM: ${input.from || '(unknown)'}`,
+    `SUBJECT: ${input.subject || '(none)'}`,
+    `BODY:\n${input.body.slice(0, 6000)}`,
+  ].join('\n');
+
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: 'minimal' },
+          },
+        }),
+      }
+    );
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      console.warn(`[email-intel] Gemini fallback to deterministic: HTTP ${res.status}`);
+      return baseline;
+    }
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    const parsedAi = GeminiEmailIntelSchema.safeParse(JSON.parse(cleanedJson));
+    if (!parsedAi.success) {
+      console.warn('[email-intel] Gemini JSON schema mismatch — falling back to deterministic.');
+      return baseline;
+    }
+
+    const ai = parsedAi.data;
+    const mergedRisk = mergeRiskLevel(baseline.riskLevel, ai.riskLevel);
+    const mergedFlags = Array.from(
+      new Set([...baseline.redFlags, ...ai.redFlags.map((f) => f.trim()).filter(Boolean)])
+    ).slice(0, 8);
+
+    return {
+      mode: 'gemini',
+      category: ai.category,
+      confidence: ai.confidence,
+      suggestedTrackerStatus: ai.suggestedTrackerStatus,
+      company: ai.company?.trim() || baseline.company,
+      role: ai.role?.trim() || baseline.role,
+      deadline: ai.deadline?.trim() || baseline.deadline,
+      actionLinks: baseline.actionLinks,
+      summary: ai.summary.trim(),
+      draftReply: mergedRisk === 'danger' ? null : (ai.draftReply ?? baseline.draftReply),
+      riskLevel: mergedRisk,
+      redFlags: mergedFlags,
+    };
+  } catch (err) {
+    console.warn(
+      '[email-intel] Gemini fallback to deterministic:',
+      err instanceof Error ? err.message : 'unknown error'
+    );
+    return baseline;
+  }
 }
