@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
-import { ArrowLeft, ArrowRight, Briefcase, Building2 } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2 } from 'lucide-react';
+import { DirectoryShell } from '@/components/DirectoryShell';
 import { isDatabaseConfigured } from '@/db';
 import { queryActiveOpportunities } from '@/db/repositories/opportunities';
 import { matchesRoleCategory, ROLE_CATEGORIES } from '@/lib/role-categories';
@@ -75,43 +76,35 @@ async function RolesGridContent() {
 
 export default function RolesIndexPage() {
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-subtle)] hover:text-[var(--brand)] transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Live Radar
-            </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Browse Jobs by Role
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-2xl">
-              Direct ATS openings categorized by engineering track — updated automatically from 62 verified boards.
-            </p>
-          </div>
-          <Link
-            href="/companies"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
-          >
-            <Building2 className="w-3.5 h-3.5 text-[var(--brand)]" />
-            Companies Directory
-          </Link>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)]">
-              Loading live role categories...
-            </div>
-          }
+    <DirectoryShell
+      active="roles"
+      eyebrow={
+        <>
+          <Briefcase className="w-3.5 h-3.5" />
+          Role Categories
+        </>
+      }
+      title="Browse Jobs by Role"
+      description="Direct ATS and public remote openings categorized by engineering track — updated automatically from 77 verified sources."
+      badge={
+        <Link
+          href="/companies"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)] text-xs font-semibold transition"
         >
-          <RolesGridContent />
-        </Suspense>
-      </div>
-    </main>
+          <Building2 className="w-3.5 h-3.5 text-[var(--brand)]" />
+          Companies Directory
+        </Link>
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)]">
+            Loading live role categories...
+          </div>
+        }
+      >
+        <RolesGridContent />
+      </Suspense>
+    </DirectoryShell>
   );
 }

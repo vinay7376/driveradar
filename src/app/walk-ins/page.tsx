@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { ArrowLeft, Calendar, CheckCircle2, ExternalLink, FileText, MapPin, ShieldAlert } from 'lucide-react';
+import { Calendar, CheckCircle2, ExternalLink, FileText, MapPin, ShieldAlert } from 'lucide-react';
+import { DirectoryShell } from '@/components/DirectoryShell';
 import { isDatabaseConfigured } from '@/db';
 import { queryActiveOpportunities } from '@/db/repositories/opportunities';
 import { CITY_HUBS } from '@/lib/data';
@@ -187,58 +188,49 @@ async function WalkInsContent() {
 
 export default function WalkInsPage() {
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Live Radar
-          </Link>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] font-semibold">
-            Live Postgres Feed
-          </span>
-        </div>
-
-        <header className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Tech-Only Walk-In Drives in India
-          </h1>
-          <p className="text-sm text-[var(--fg-muted)] max-w-2xl">
-            Stop wasting a Saturday at voice/BPO traps. DriveRadar lists verified software engineering
-            walk-ins with venue details, reporting window, required documents, and community trap alerts.
-          </p>
-        </header>
-
-        <Suspense
-          fallback={
-            <div className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--fg-subtle)]">
-              Loading live walk-in drives...
-            </div>
-          }
-        >
-          <WalkInsContent />
-        </Suspense>
-
-        <section className="pt-4 border-t border-[var(--border)] space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-subtle)]">
-            Browse by City Hiring Hub
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {CITY_HUBS.map((hub) => (
-              <Link
-                key={hub.city}
-                href={`/city/${cityToSlug(hub.city)}`}
-                className="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-medium transition"
-              >
-                {hub.city}
-              </Link>
-            ))}
+    <DirectoryShell
+      active="walk-ins"
+      eyebrow={
+        <>
+          <MapPin className="w-3.5 h-3.5" />
+          Verified Walk-In Directory
+        </>
+      }
+      title="Tech-Only Walk-In Drives in India"
+      description="Stop wasting a Saturday at voice/BPO traps. DriveRadar lists verified software engineering walk-ins with venue details, reporting window, required documents, and community trap alerts."
+      badge={
+        <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-emerald-500/12 text-[var(--success)] font-semibold border border-emerald-500/25">
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          Live Postgres Feed
+        </span>
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="card-elevated p-6 rounded-2xl text-xs text-[var(--fg-subtle)]">
+            Loading live walk-in drives...
           </div>
-        </section>
-      </div>
-    </main>
+        }
+      >
+        <WalkInsContent />
+      </Suspense>
+
+      <section className="card-elevated rounded-2xl p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-subtle)]">
+          Browse by City Hiring Hub
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {CITY_HUBS.map((hub) => (
+            <Link
+              key={hub.city}
+              href={`/city/${cityToSlug(hub.city)}`}
+              className="px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-xs font-medium transition"
+            >
+              {hub.city}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </DirectoryShell>
   );
 }

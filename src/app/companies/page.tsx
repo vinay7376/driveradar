@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
-import { ArrowLeft, Building2, ExternalLink, MapPin, ShieldCheck } from 'lucide-react';
+import { Building2, ExternalLink, MapPin, ShieldCheck } from 'lucide-react';
+import { DirectoryShell } from '@/components/DirectoryShell';
 import { isDatabaseConfigured } from '@/db';
 import { queryActiveOpportunities } from '@/db/repositories/opportunities';
 import { isSafeHttpUrl, type JobOpportunity } from '@/lib/types';
@@ -204,34 +204,26 @@ async function CompaniesDirectoryContent() {
 
 export default function CompaniesPage() {
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="space-y-1">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-subtle)] hover:text-[var(--brand)] transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Live Radar
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Hiring Companies Directory
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--fg-muted)] max-w-2xl">
-            Live index of product companies, fintechs, and remote startups with verified open ATS roles — no ghost listings or demo placeholders.
-          </p>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)]">
-              Loading live hiring companies...
-            </div>
-          }
-        >
-          <CompaniesDirectoryContent />
-        </Suspense>
-      </div>
-    </main>
+    <DirectoryShell
+      active="companies"
+      eyebrow={
+        <>
+          <Building2 className="w-3.5 h-3.5" />
+          Verified ATS Directory
+        </>
+      }
+      title="Hiring Companies Directory"
+      description="Live index of product companies, fintechs, and remote startups with verified open ATS roles — no ghost listings or demo placeholders."
+    >
+      <Suspense
+        fallback={
+          <div className="card-elevated rounded-2xl p-8 text-center text-xs text-[var(--fg-subtle)]">
+            Loading live hiring companies...
+          </div>
+        }
+      >
+        <CompaniesDirectoryContent />
+      </Suspense>
+    </DirectoryShell>
   );
 }

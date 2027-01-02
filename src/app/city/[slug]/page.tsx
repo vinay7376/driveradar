@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { ArrowLeft, Briefcase, Building2, ExternalLink, MapPin, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Briefcase, Building2, ExternalLink, MapPin, ShieldCheck, TrendingUp } from 'lucide-react';
+import { DirectoryShell } from '@/components/DirectoryShell';
 import { isDatabaseConfigured } from '@/db';
 import { queryActiveOpportunities } from '@/db/repositories/opportunities';
 import { CITY_HUBS } from '@/lib/data';
@@ -201,73 +202,51 @@ export default async function CityHubPage({ params }: CityPageProps) {
   if (!hub) notFound();
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Live Radar
-          </Link>
-          <div className="flex items-center gap-3 text-xs font-semibold">
-            <Link href="/companies" className="text-[var(--fg-muted)] hover:text-[var(--brand)]">
-              Companies
-            </Link>
-            <Link href="/roles" className="text-[var(--fg-muted)] hover:text-[var(--brand)]">
-              Roles
-            </Link>
-            <Link href="/walk-ins" className="text-[var(--brand)] hover:underline">
-              All Walk-Ins →
-            </Link>
-          </div>
-        </div>
-
-        <header className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand)]">
-            <MapPin className="w-3.5 h-3.5" />
-            Live City Hiring Hub
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Fresher Tech Jobs &amp; Walk-Ins in {hub.city}
-          </h1>
-          <p className="text-sm text-[var(--fg-muted)] max-w-2xl">
-            Live verified openings from 62 ATS boards for B.Tech / CS freshers targeting {hub.city}, plus remote roles open across India.
-          </p>
-        </header>
-
-        <Suspense
-          fallback={
-            <div className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--fg-subtle)]">
-              Loading live opportunities for {hub.city}...
-            </div>
-          }
+    <DirectoryShell
+      active="cities"
+      eyebrow={
+        <>
+          <MapPin className="w-3.5 h-3.5" />
+          Live City Hiring Hub
+        </>
+      }
+      title={`Fresher Tech Jobs & Walk-Ins in ${hub.city}`}
+      description={`Live verified openings from 77 sources for B.Tech / CS freshers targeting ${hub.city}, plus remote roles open across India.`}
+      badge={
+        <Link
+          href="/walk-ins"
+          className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-[var(--brand)]/40 bg-[var(--brand-soft)]/50 text-[var(--brand)] font-semibold hover:bg-[var(--brand-soft)] transition"
         >
-          <CityLiveContent hub={hub} />
-        </Suspense>
-
-        <section className="pt-4 border-t border-[var(--border)] space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--fg-subtle)]">
-            Explore Other Indian Tech Hubs
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {CITY_HUBS.map((item) => (
-              <Link
-                key={item.city}
-                href={`/city/${cityToSlug(item.city)}`}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                  item.city === hub.city
-                    ? 'bg-[var(--brand)] text-[var(--brand-fg)] border-[var(--brand)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]'
-                }`}
-              >
-                {item.city}
-              </Link>
-            ))}
-          </div>
-        </section>
+          All Walk-Ins →
+        </Link>
+      }
+    >
+      {/* City Hub Quick Switcher */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {CITY_HUBS.map((item) => (
+          <Link
+            key={item.city}
+            href={`/city/${cityToSlug(item.city)}`}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${
+              item.city === hub.city
+                ? 'bg-[var(--brand)] text-[var(--brand-fg)] border-[var(--brand)] shadow-sm'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--brand)]/50'
+            }`}
+          >
+            {item.city}
+          </Link>
+        ))}
       </div>
-    </main>
+
+      <Suspense
+        fallback={
+          <div className="card-elevated p-6 rounded-2xl text-xs text-[var(--fg-subtle)]">
+            Loading live opportunities for {hub.city}...
+          </div>
+        }
+      >
+        <CityLiveContent hub={hub} />
+      </Suspense>
+    </DirectoryShell>
   );
 }
