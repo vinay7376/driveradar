@@ -410,6 +410,18 @@ export function AutofillModal({
     onClose();
   };
 
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  const handleCopyField = async (val: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1400);
+    } catch {
+      // Clipboard unavailable in restricted context
+    }
+  };
+
   return (
     <div
       onClick={(e) => {
@@ -421,7 +433,7 @@ export function AutofillModal({
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-xs font-mono text-[var(--fg-subtle)]">
-              Simulated External ATS Form · {job.source} (Real MV3 Extension in Phase 3)
+              Autofill Preview · {job.source}
             </div>
             <h3 className="text-sm font-semibold mt-0.5">
               {job.company} — {job.role}
@@ -432,6 +444,27 @@ export function AutofillModal({
           </button>
         </div>
 
+        <div className="p-3 rounded-xl bg-[var(--brand-soft)]/50 border border-[var(--brand)]/20 text-xs space-y-1.5">
+          <div className="font-semibold text-[var(--brand-soft-fg)]">
+            How real autofill works on external job portals
+          </div>
+          <p className="text-[var(--fg-muted)] leading-relaxed">
+            Browsers block web pages from filling forms on other websites. For real 1-click autofill, load the included{' '}
+            <strong className="text-[var(--fg)]">DriveRadar MV3 Chrome Extension</strong> (folder <code className="font-mono">extension/</code> or run{' '}
+            <code className="font-mono">pnpm extension:pack</code>), paste your Profile JSON from Master Profile Vault, and click Fill on:
+          </p>
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {['Greenhouse', 'Lever', 'Ashby', 'Workday', 'Google Forms'].map((portal) => (
+              <span
+                key={portal}
+                className="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11px] font-medium text-[var(--fg)]"
+              >
+                {portal}
+              </span>
+            ))}
+          </div>
+        </div>
+
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5">
             {filledCount === fields.length ? (
@@ -440,17 +473,17 @@ export function AutofillModal({
               <ShieldCheck className="w-4 h-4 text-[var(--brand)]" />
             )}
             {filledCount === fields.length
-              ? `All ${fields.length} fields filled! Review & submit.`
+              ? `Previewed all ${fields.length} fields from Master Profile.`
               : filling
-                ? `Autofilling field ${filledCount}/${fields.length}...`
-                : `Ready to fill ${fields.length} fields from Master Profile.`}
+                ? `Previewing field ${filledCount}/${fields.length}...`
+                : `Preview ${fields.length} fields mapped from your Master Profile.`}
           </span>
           <button
             onClick={startAutofill}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--brand)] text-[var(--brand-fg)] font-semibold"
           >
             <Zap className="w-3.5 h-3.5" />
-            1-Click Autofill
+            Preview Autofill
           </button>
         </div>
 
@@ -458,30 +491,54 @@ export function AutofillModal({
           {fields.map(([label, val], idx) => {
             const done = idx < filledCount;
             return (
-              <label key={label} className="space-y-1">
-                <span className="text-[var(--fg-subtle)]">{label}</span>
+              <div key={label} className="space-y-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[var(--fg-subtle)]">{label}</span>
+                  {val && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopyField(val, idx)}
+                      className="text-[11px] font-medium text-[var(--brand)] hover:underline"
+                    >
+                      {copiedIdx === idx ? 'Copied!' : 'Copy'}
+                    </button>
+                  )}
+                </div>
                 <input
                   readOnly
                   value={done ? val : ''}
-                  placeholder="(empty)"
+                  placeholder={val || '(empty)'}
                   className={`w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border font-mono transition ${
                     done ? 'border-[var(--success)] text-[var(--fg)]' : 'border-[var(--border)]'
                   }`}
                 />
-              </label>
+              </div>
             );
           })}
         </div>
 
         <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-[var(--fg-subtle)]">Human-in-the-loop: You always approve before Submit.</span>
-          <button
-            disabled={filledCount < fields.length}
-            onClick={handleConfirm}
-            className="px-4 py-1.5 rounded-lg bg-[var(--success)] text-white text-xs font-semibold disabled:opacity-50"
-          >
-            Review & Submit
-          </button>
+          <span className="text-xs text-[var(--fg-subtle)]">Human-in-the-loop: Review every field before you submit.</span>
+          <div className="flex items-center gap-2">
+            {job.applyUrl && isSafeHttpUrl(job.applyUrl) && (
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] text-xs font-medium"
+              >
+                Open Portal
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            <button
+              disabled={filledCount < fields.length}
+              onClick={handleConfirm}
+              className="px-4 py-1.5 rounded-lg bg-[var(--success)] text-white text-xs font-semibold disabled:opacity-50"
+            >
+              Log in Tracker
+            </button>
+          </div>
         </div>
       </div>
     </div>
