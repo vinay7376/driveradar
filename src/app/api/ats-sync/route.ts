@@ -4,13 +4,11 @@ import { upsertOpportunities } from '@/db/repositories/opportunities';
 import {
   deduplicateJobs,
   isFresherFriendlyTitle,
-  normalizeAdzunaJob,
   normalizeArbeitnowJob,
   normalizeAshbyJob,
   normalizeGreenhouseJob,
   normalizeLeverPosting,
   normalizeRemotiveJob,
-  type AdzunaJob,
   type ArbeitnowJob,
   type AshbyJob,
   type GreenhouseJob,
@@ -278,29 +276,6 @@ export async function GET(request: Request) {
         sourceStatus.push({
           company: 'Arbeitnow',
           provider: 'arbeitnow',
-          ok: false,
-          count: 0,
-          error: err instanceof Error ? err.message : 'Request failed',
-        });
-      }
-    })(),
-    (async () => {
-      const appId = process.env.ADZUNA_APP_ID?.trim();
-      const appKey = process.env.ADZUNA_APP_KEY?.trim();
-      if (!appId || !appKey) return;
-      try {
-        const url = `https://api.adzuna.com/v1/api/jobs/in/search/1?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&what=${encodeURIComponent('software engineer')}&results_per_page=25&content-type=application/json&sort_by=date`;
-        const res = await fetchWithTimeout(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as { results?: AdzunaJob[] };
-        const fresher = (data.results ?? []).filter((j) => isFresherFriendlyTitle(j.title));
-        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map(normalizeAdzunaJob);
-        fetched.push(...jobs);
-        sourceStatus.push({ company: 'Adzuna India', provider: 'adzuna', ok: true, count: jobs.length });
-      } catch (err) {
-        sourceStatus.push({
-          company: 'Adzuna India',
-          provider: 'adzuna',
           ok: false,
           count: 0,
           error: err instanceof Error ? err.message : 'Request failed',
