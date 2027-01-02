@@ -420,7 +420,7 @@ export function DriveRadarApp() {
             <div className="min-w-0">
               <div className="font-bold text-base leading-tight tracking-tight truncate">DriveRadar</div>
               <div className="text-[11px] text-[var(--fg-subtle)] leading-tight truncate mt-0.5">
-                {cloudAuthed ? 'Cloud Synced' : 'Live Radar'} · Batch {state.profile.batch}
+                {cloudAuthed ? 'Synced' : 'Live'} · {state.profile.batch || '2026'}
               </div>
             </div>
           </div>
@@ -553,7 +553,7 @@ export function DriveRadarApp() {
             </button>
           </div>
           <div className={`text-[11px] text-[var(--fg-subtle)] px-1 leading-snug ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-            Live Radar · 62 ATS boards · MV3 ext.
+            Live Radar · 64 Live Sources · MV3 ext.
           </div>
         </div>
       </aside>

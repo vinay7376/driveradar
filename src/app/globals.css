@@ -109,6 +109,54 @@ body {
   scrollbar-width: none;
 }
 
+/* Native dark/light UI controls (dropdown popups, scrollbars, inputs) */
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+/* Sleek rounded filter selects with subtle brand focus ring */
+.dr-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--surface-muted);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  height: 2.25rem;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 0.875rem 0.875rem;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.dark .dr-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.dr-select:hover {
+  border-color: var(--border-strong);
+}
+.dr-select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.dr-select option {
+  background-color: #ffffff;
+  color: #09090b;
+}
+.dark .dr-select option {
+  background-color: #18181b;
+  color: #fafafa;
+}
+
 /* Crisp elevated & subtle hover-lift card system */
 .card-elevated {
   background-color: var(--surface);

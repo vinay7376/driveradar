@@ -324,22 +324,32 @@ export function RadarView({
 
       {/* Filter Bar */}
       <div
-        className={`${showMobileFilters ? 'flex' : 'hidden sm:flex'} card-elevated rounded-2xl flex-wrap items-center gap-2.5 p-3`}
+        className={`${showMobileFilters ? 'flex' : 'hidden sm:flex'} card-elevated rounded-2xl flex-wrap items-center gap-2 p-3 sm:p-3.5 bg-[var(--surface)]/95`}
       >
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-3.5 h-3.5 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-3.5 h-3.5 text-[var(--fg-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search company, role, skill..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--brand)]"
+            className="w-full h-9 pl-9 pr-8 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--border-strong)] text-xs text-[var(--fg)] placeholder:text-[var(--fg-subtle)] focus:outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/20 transition"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full hover:bg-[var(--border)] flex items-center justify-center text-[var(--fg-subtle)] hover:text-[var(--fg)] transition"
+            >
+              ×
+            </button>
+          )}
         </div>
         <select
           value={batch}
           onChange={(e) => setBatch(e.target.value)}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[116px]"
+          className="dr-select min-w-[118px]"
         >
           <option value="all">All Batches</option>
           <option value="2026">2026 Batch</option>
@@ -352,7 +362,7 @@ export function RadarView({
             setExpFilter(e.target.value as 'all' | 'fresher' | '0-1' | '1-2' | '2-3' | '3+');
             setVisibleCount(24);
           }}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[118px]"
+          className="dr-select min-w-[122px]"
         >
           <option value="all">All Exp</option>
           <option value="fresher">Fresher / Intern</option>
@@ -364,7 +374,7 @@ export function RadarView({
         <select
           value={initialCityFilter}
           onChange={(e) => onCityFilterChange(e.target.value)}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[116px]"
+          className="dr-select min-w-[116px]"
         >
           <option value="all">All Cities</option>
           {KNOWN_CITIES.map((c) => (
@@ -376,7 +386,7 @@ export function RadarView({
         <select
           value={workMode}
           onChange={(e) => setWorkMode(e.target.value as 'all' | 'Remote' | 'Hybrid' | 'On-Site')}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[112px]"
+          className="dr-select min-w-[112px]"
         >
           <option value="all">All Modes</option>
           <option value="Remote">Remote</option>
@@ -391,7 +401,7 @@ export function RadarView({
             setFreshnessCutoffMs(hrs > 0 ? Date.now() - hrs * 60 * 60 * 1000 : null);
             setVisibleCount(24);
           }}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[108px]"
+          className="dr-select min-w-[114px]"
         >
           <option value={0}>Any Time</option>
           <option value={1}>Last 1 hour</option>
@@ -402,20 +412,47 @@ export function RadarView({
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'match' | 'newest')}
-          className="px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs min-w-[96px]"
+          className="dr-select min-w-[100px]"
         >
           <option value="newest">Newest</option>
           <option value="match">Match</option>
         </select>
-        <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] text-xs cursor-pointer select-none whitespace-nowrap">
-          <input
-            type="checkbox"
-            checked={techOnly}
-            onChange={(e) => setTechOnly(e.target.checked)}
-            className="accent-[var(--brand)]"
+        <button
+          type="button"
+          onClick={() => setTechOnly((v) => !v)}
+          aria-pressed={techOnly}
+          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer select-none whitespace-nowrap transition ${
+            techOnly
+              ? 'bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] border-[var(--brand)]/35 shadow-sm'
+              : 'bg-[var(--surface-muted)] text-[var(--fg-muted)] border-[var(--border)] hover:border-[var(--border-strong)]'
+          }`}
+        >
+          <span
+            className={`w-2 h-2 rounded-full transition ${
+              techOnly ? 'bg-[var(--brand)]' : 'bg-[var(--fg-subtle)]/50'
+            }`}
           />
           <span>Tech-Only</span>
-        </label>
+        </button>
+        {(search || batch !== 'all' || expFilter !== 'all' || initialCityFilter !== 'all' || workMode !== 'all' || freshnessHours !== 0 || category !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch('');
+              setBatch('all');
+              setExpFilter('all');
+              onCityFilterChange('all');
+              setWorkMode('all');
+              setFreshnessHours(0);
+              setFreshnessCutoffMs(null);
+              setCategory('all');
+              setVisibleCount(24);
+            }}
+            className="h-9 px-2.5 rounded-xl text-xs font-medium text-[var(--fg-subtle)] hover:text-[var(--danger)] hover:bg-red-500/10 transition whitespace-nowrap"
+          >
+            Clear
+          </button>
+        )}
       </div>
 
       {/* Results count bar */}
