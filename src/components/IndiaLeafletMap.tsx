@@ -4,14 +4,14 @@ import 'leaflet/dist/leaflet.css';
 
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Box, Crosshair, Globe, Layers, Map as MapIcon, Moon } from 'lucide-react';
+import { Box, Crosshair, Globe, Layers, Map as MapIcon, MapPin, Moon } from 'lucide-react';
 import type { CityHub } from '@/lib/types';
 
 export interface LiveCityHub extends CityHub {
   liveCount?: number;
 }
 
-type MapLayerMode = 'street' | 'satellite' | 'dark';
+type MapLayerMode = 'street' | 'satellite' | 'dark' | 'google';
 
 const INDIA_CENTER: L.LatLngExpression = [22.0, 78.9];
 const INDIA_DEFAULT_ZOOM = 5;
@@ -200,13 +200,17 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
     { key: 'street', label: 'Street', icon: MapIcon },
     { key: 'satellite', label: 'Satellite', icon: Globe },
     { key: 'dark', label: 'Dark', icon: Moon },
+    { key: 'google', label: 'Google Map', icon: MapPin },
   ];
+
+  const selectedCoords = CITY_COORDS[selectedCityName] ?? [12.9716, 77.5946];
+  const googleEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(`${selectedCityName}, India tech hub`)}&ll=${selectedCoords[0]},${selectedCoords[1]}&z=11&output=embed`;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Real Map Layer Switcher */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
           <Layers className="w-3.5 h-3.5 text-[var(--fg-subtle)] ml-1.5 mr-0.5" />
           {layers.map(({ key, label, icon: Icon }) => {
             const active = layerMode === key;
@@ -279,11 +283,23 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
 
       <div className="map-stage-perspective pt-1 pb-2">
         <div
-          className={`map-frame rounded-xl overflow-hidden border border-[var(--border)] ${
+          className={`map-frame rounded-xl overflow-hidden border border-[var(--border)] relative ${
             tilt3D ? 'map-frame-3d' : ''
           }`}
         >
-          <div ref={containerRef} className="w-full h-[420px] sm:h-[460px]" />
+          <div
+            ref={containerRef}
+            className={`w-full h-[420px] sm:h-[460px] ${layerMode === 'google' ? 'hidden' : 'block'}`}
+          />
+          {layerMode === 'google' && (
+            <iframe
+              title={`Google Maps — ${selectedCityName}`}
+              src={googleEmbedUrl}
+              className="w-full h-[420px] sm:h-[460px] border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          )}
         </div>
       </div>
     </div>

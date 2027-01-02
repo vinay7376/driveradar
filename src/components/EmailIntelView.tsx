@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   CalendarClock,
+  CalendarPlus,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -138,10 +139,21 @@ export function EmailIntelView({
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] text-[11px] font-semibold">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          Never Auto-Sends
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="https://mail.google.com/mail/u/0/#search/(%22online%20assessment%22%20OR%20%22coding%20test%22%20OR%20%22interview%22%20OR%20%22hackerrank%22%20OR%20%22codility%22)"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-[11px] font-semibold transition"
+          >
+            Find OA Mails in Gmail
+            <ExternalLink className="w-3 h-3" />
+          </a>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] text-[11px] font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Never Auto-Sends
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -255,14 +267,55 @@ export function EmailIntelView({
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {CATEGORY_META[result.category].label}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleTrackEmail}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Save to Tracker ({result.suggestedTrackerStatus.toUpperCase()})
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {result.deadline && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const summary = `${result.company ?? 'Hiring'} — ${result.role ?? CATEGORY_META[result.category].label}`;
+                        const parsed = Date.parse(result.deadline ?? '');
+                        const dt = Number.isNaN(parsed) ? new Date(Date.now() + 24 * 60 * 60 * 1000) : new Date(parsed);
+                        const pad = (n: number) => String(n).padStart(2, '0');
+                        const stamp = `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T090000Z`;
+                        const endStamp = `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T100000Z`;
+                        const ics = [
+                          'BEGIN:VCALENDAR',
+                          'VERSION:2.0',
+                          'PRODID:-//DriveRadar//Email Intel//EN',
+                          'BEGIN:VEVENT',
+                          `UID:driveradar-${Date.now()}@driveradar.in`,
+                          `DTSTAMP:${stamp}`,
+                          `DTSTART:${stamp}`,
+                          `DTEND:${endStamp}`,
+                          `SUMMARY:${summary}`,
+                          `DESCRIPTION:${(result.summary ?? '').replace(/\n/g, ' ')}`,
+                          'END:VEVENT',
+                          'END:VCALENDAR',
+                        ].join('\r\n');
+                        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${(result.company ?? 'deadline').replace(/\s+/g, '_')}_reminder.ics`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        onToast('Downloaded .ics calendar reminder — open to add to Google/Apple Calendar!');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] font-semibold transition"
+                    >
+                      <CalendarPlus className="w-3.5 h-3.5" />
+                      Add to Calendar (.ics)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleTrackEmail}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Save to Tracker ({result.suggestedTrackerStatus.toUpperCase()})
+                  </button>
+                </div>
               </div>
 
               <p className="text-[var(--fg-muted)] leading-relaxed">{result.summary}</p>
@@ -309,16 +362,27 @@ export function EmailIntelView({
 
               {draftReply && (
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-[var(--fg-muted)]">Reply Draft (Review before sending)</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyDraft()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] font-semibold transition"
-                    >
-                      <Copy className="w-3 h-3" />
-                      Copy Draft
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyDraft()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-muted)] font-semibold transition"
+                      >
+                        <Copy className="w-3 h-3" />
+                        Copy Draft
+                      </button>
+                      <a
+                        href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(from.trim())}&su=${encodeURIComponent(subject.trim() ? `Re: ${subject.trim()}` : `Re: ${result.company ?? 'Application'}`)}&body=${encodeURIComponent(draftReply)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                      >
+                        <Mail className="w-3 h-3" />
+                        Reply in Gmail
+                      </a>
+                    </div>
                   </div>
                   <textarea
                     rows={5}
