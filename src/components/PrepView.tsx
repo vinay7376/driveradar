@@ -410,11 +410,13 @@ export function PrepView({
         {sprint && (
           <div className="space-y-3">
             <div className="text-xs font-semibold text-[var(--fg-muted)]">{sprint.headline}</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {sprint.days.map((d) => (
                 <div
                   key={d.day}
-                  className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between gap-2 text-xs"
+                  className={`p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] flex flex-col justify-between gap-2 text-xs ${
+                    d.day === 7 ? 'sm:col-span-2 lg:col-span-3' : ''
+                  }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-1.5">

@@ -153,7 +153,7 @@ export function evaluateAnswerDeterministic(input: MockEvaluateRequest): MockEva
 }
 
 async function callGemini(prompt: string, apiKey: string): Promise<unknown | null> {
-  const { data } = await callGeminiJson(prompt, apiKey, 15000);
+  const { data } = await callGeminiJson(prompt, apiKey, 20000);
   return data;
 }
 
@@ -217,7 +217,7 @@ export async function evaluateMockAnswerWithAI(
   const raw = await callGemini(prompt, apiKey);
   const parsed = z
     .object({
-      score: z.number().int().min(1).max(10),
+      score: z.coerce.number().transform((v) => Math.max(1, Math.min(10, Math.round(v)))),
       verdict: z.enum(['Strong', 'Good', 'Needs Depth']),
       strengths: z.array(z.string()).min(1).max(4),
       improvements: z.array(z.string()).min(1).max(4),

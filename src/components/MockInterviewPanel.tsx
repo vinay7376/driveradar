@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CheckCircle2, Loader2, MessageSquareCode, Sparkles, Target } from 'lucide-react';
 import type { MockEvaluateResult, MockQuestion, MockQuestionsResult } from '@/lib/mock-interview';
 import type { MasterProfile, TrackerEntry } from '@/lib/types';
@@ -20,6 +20,7 @@ export function MockInterviewPanel({
   entry: TrackerEntry;
   sentProjects: MasterProfile['projects'];
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [questions, setQuestions] = useState<MockQuestion[]>([]);
   const [qMode, setQMode] = useState<'gemini' | 'deterministic' | null>(null);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
@@ -62,6 +63,9 @@ export function MockInterviewPanel({
       setQuestions(data.result.questions);
       setQMode(data.result.mode);
       setSelectedId(data.result.questions[0]?.id ?? '');
+      requestAnimationFrame(() => {
+        panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     } catch {
       setError('Network error while generating mock interview questions.');
     } finally {
@@ -113,7 +117,7 @@ export function MockInterviewPanel({
   };
 
   return (
-    <div className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--brand)]/25 space-y-3">
+    <div ref={panelRef} className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--brand)]/25 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-lg bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">

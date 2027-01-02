@@ -105,11 +105,21 @@ export function buildTailoredOutput(
 
   const topProject = selectedProjects[0] ?? profile.projects[0];
   const emailFocus = (match.matched.length > 0 ? match.matched : profile.skills).slice(0, 3).join(', ');
-  const coldEmailSubject = `${job.role} (${profile.batch}) — ${profile.name} | ${emailFocus || 'CSE Engineer'}`;
+  const subjectParts = [
+    `${job.role}${profile.batch ? ` (${profile.batch})` : ''}`,
+    profile.name.trim(),
+    emailFocus,
+  ].filter(Boolean);
+  const coldEmailSubject = subjectParts.join(' · ');
 
   const projectLines = topProject
     ? `\nRecently, I built ${topProject.name}:\n${topProject.bullets.map((b) => `• ${b}`).join('\n')}\n`
     : '\n';
+
+  const contactLine = [profile.phone.trim(), profile.github.trim(), profile.linkedin.trim()]
+    .filter(Boolean)
+    .join(' | ');
+  const signatureLines = [profile.name.trim() || 'Candidate', contactLine].filter(Boolean).join('\n');
 
   const coldEmailBody = `Hi ${job.company} team,
 
@@ -117,8 +127,7 @@ I noticed your opening for ${job.role} and wanted to reach out directly because 
 I have attached a 1-page ATS-friendly resume tailored strictly from my real projects for this role. Happy to share a quick demo or complete a short engineering task anytime this week.
 
 Best regards,
-${profile.name}
-${profile.phone} | ${profile.github} | ${profile.linkedin}`;
+${signatureLines}`;
 
   const customQA = [
     {
@@ -133,11 +142,11 @@ ${profile.phone} | ${profile.github} | ${profile.linkedin}`;
     },
     {
       question: 'Expected CTC',
-      answer: profile.expectedCtc,
+      answer: profile.expectedCtc.trim() || 'Not set yet — add it inside Master Profile Vault.',
     },
     {
       question: 'Availability / Notice Period',
-      answer: profile.notice,
+      answer: profile.notice.trim() || 'Not set yet — add it inside Master Profile Vault.',
     },
   ];
 

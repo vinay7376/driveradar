@@ -297,7 +297,7 @@ export async function analyzeHiringEmailWithAI(
     `BODY:\n${input.body.slice(0, 6000)}`,
   ].join('\n');
 
-  const { data: rawData } = await callGeminiJson(prompt, apiKey, 15000);
+  const { data: rawData } = await callGeminiJson(prompt, apiKey, 18000);
   if (!rawData) return baseline;
 
   const parsedAi = GeminiEmailIntelSchema.safeParse(rawData);
@@ -308,15 +308,38 @@ export async function analyzeHiringEmailWithAI(
 
   const ai = parsedAi.data;
   const mergedRisk = mergeRiskLevel(baseline.riskLevel, ai.riskLevel);
-  const mergedFlags = Array.from(
-    new Set([...baseline.redFlags, ...ai.redFlags.map((f) => f.trim()).filter(Boolean)])
-  ).slice(0, 8);
+
+  // Deduplicate semantically similar red flags between deterministic rules and Gemini AI
+  const tokenize = (s: string) =>
+    new Set(
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !/^(this|that|with|from|your|have|been|email|mentions|asks)$/.test(w))
+    );
+  const mergedFlags: string[] = [];
+  for (const rawFlag of [...baseline.redFlags, ...ai.redFlags]) {
+    const flag = rawFlag.trim();
+    if (!flag) continue;
+    const tokens = tokenize(flag);
+    const isDuplicate = mergedFlags.some((existing) => {
+      const existingTokens = tokenize(existing);
+      if (tokens.size === 0 || existingTokens.size === 0) return existing.toLowerCase() === flag.toLowerCase();
+      let shared = 0;
+      for (const t of tokens) if (existingTokens.has(t)) shared += 1;
+      const overlap = shared / Math.min(tokens.size, existingTokens.size);
+      return overlap >= 0.45;
+    });
+    if (!isDuplicate) mergedFlags.push(flag);
+    if (mergedFlags.length >= 6) break;
+  }
 
   return {
     mode: 'gemini',
     category: ai.category,
     confidence: ai.confidence,
-    suggestedTrackerStatus: ai.suggestedTrackerStatus,
+    suggestedTrackerStatus: mergedRisk === 'danger' ? 'saved' : ai.suggestedTrackerStatus,
     company: ai.company?.trim() || baseline.company,
     role: ai.role?.trim() || baseline.role,
     deadline: ai.deadline?.trim() || baseline.deadline,

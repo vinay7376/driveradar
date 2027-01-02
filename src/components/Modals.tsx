@@ -563,6 +563,9 @@ export function SnapshotModal({
   const timeline = entry.timeline ?? [{ status: entry.status, date: entry.date, note: 'Recorded in Tracker' }];
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Application snapshot for ${entry.company}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -576,7 +579,11 @@ export function SnapshotModal({
               {entry.company} — {entry.role}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)]">
+          <button
+            onClick={onClose}
+            aria-label="Close snapshot modal"
+            className="p-1.5 rounded-lg hover:bg-[var(--surface-muted)]"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -627,13 +634,17 @@ export function SnapshotModal({
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
           <div className="font-semibold mb-1">Exact Projects Included</div>
-          <ul className="list-disc pl-4 space-y-0.5 text-[var(--fg-muted)]">
-            {sentProjects.map((p) => (
-              <li key={p.id}>
-                <strong className="text-[var(--fg)]">{p.name}</strong> ({p.stack.join(', ')})
-              </li>
-            ))}
-          </ul>
+          {sentProjects.length === 0 ? (
+            <p className="text-[var(--fg-muted)]">No projects attached yet — tailor from Resume Tailor to attach projects.</p>
+          ) : (
+            <ul className="list-disc pl-4 space-y-0.5 text-[var(--fg-muted)]">
+              {sentProjects.map((p) => (
+                <li key={p.id}>
+                  <strong className="text-[var(--fg)]">{p.name}</strong> ({p.stack.join(', ')})
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)]">

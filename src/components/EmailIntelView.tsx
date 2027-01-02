@@ -161,7 +161,7 @@ export function EmailIntelView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Input Form */}
         <form onSubmit={handleAnalyze} className="lg:col-span-6 card-elevated rounded-2xl p-4 sm:p-5 space-y-3 text-xs flex flex-col">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-2.5">
             <label className="block space-y-1">
               <span className="text-[var(--fg-muted)] font-medium">From (optional)</span>
               <input
@@ -338,10 +338,16 @@ export function EmailIntelView({
                   <button
                     type="button"
                     onClick={handleTrackEmail}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-semibold transition ${
+                      result.riskLevel === 'danger'
+                        ? 'border border-[var(--danger)]/40 bg-[var(--danger)]/10 text-[var(--danger)] hover:bg-[var(--danger)]/15'
+                        : 'bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)]'
+                    }`}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Save to Tracker ({result.suggestedTrackerStatus.toUpperCase()})
+                    {result.riskLevel === 'danger'
+                      ? 'Save Warning to Tracker'
+                      : `Save to Tracker (${result.suggestedTrackerStatus.toUpperCase()})`}
                   </button>
                 </div>
               </div>

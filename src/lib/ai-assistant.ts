@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { callGeminiJson } from './gemini-client';
 
 export const SprintDaySchema = z.object({
-  day: z.number().int().min(1).max(7),
+  day: z.coerce.number().int().min(1).max(7),
   title: z.string().min(3),
   focusSkill: z.string().min(1),
   task: z.string().min(8),
@@ -159,7 +159,7 @@ export function buildFallbackPortalAnswer(input: PortalAnswerRequest): PortalAns
 }
 
 async function callGemini(prompt: string, apiKey: string): Promise<unknown | null> {
-  const { data } = await callGeminiJson(prompt, apiKey, 15000);
+  const { data } = await callGeminiJson(prompt, apiKey, 20000);
   return data;
 }
 
