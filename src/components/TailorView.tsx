@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Copy, Download, Loader2, Printer, Save, ShieldCheck } from 'lucide-react';
+import { Check, Code2, Copy, Download, ExternalLink, Loader2, Mail, Printer, Save, ShieldCheck } from 'lucide-react';
+import { generateLatexResume } from '@/lib/latex-resume';
 import { buildTailoredOutput, isLikelyBpoTrap, rankProjectsForJob } from '@/lib/matcher';
 import type { JobOpportunity, MasterProfile, TrackerEntry } from '@/lib/types';
 
@@ -31,7 +32,8 @@ export function TailorView({
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>(() =>
     profile.projects.slice(0, 2).map((p) => p.id)
   );
-  const [outputTab, setOutputTab] = useState<'resume' | 'diff' | 'email' | 'qa'>('resume');
+  const [outputTab, setOutputTab] = useState<'resume' | 'diff' | 'latex' | 'email' | 'qa'>('resume');
+  const [emailTo, setEmailTo] = useState('');
   const [copied, setCopied] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -129,14 +131,35 @@ export function TailorView({
     );
   };
 
+  const latexSource = generateLatexResume({
+    profile,
+    job: activeJob,
+    summary: effectiveSummary,
+    prioritizedSkills: tailored.prioritizedSkills,
+    selectedProjects: tailored.selectedProjects,
+  });
+
+  const handleDownloadTex = () => {
+    const blob = new Blob([latexSource], { type: 'application/x-tex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(profile.name || 'resume').replace(/\s+/g, '_')}_${activeJob.company.replace(/\s+/g, '')}.tex`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onToast('Downloaded LaTeX (.tex) resume — open it in Overleaf or locally!');
+  };
+
   const handleCopy = () => {
     const content =
       outputTab === 'email'
         ? `Subject: ${effectiveSubject}\n\n${effectiveBody}`
-        : tailored.customQA.map((q) => `Q: ${q.question}\nA: ${q.answer}`).join('\n\n');
+        : outputTab === 'latex'
+          ? latexSource
+          : tailored.customQA.map((q) => `Q: ${q.question}\nA: ${q.answer}`).join('\n\n');
     navigator.clipboard?.writeText(content).then(() => {
       setCopied(true);
-      onToast('Copied to clipboard!');
+      onToast(outputTab === 'latex' ? 'Copied LaTeX source!' : 'Copied to clipboard!');
       setTimeout(() => setCopied(false), 1800);
     });
   };
@@ -300,12 +323,13 @@ export function TailorView({
               {[
                 { key: 'resume', label: 'ATS Resume' },
                 { key: 'diff', label: 'Original vs Tailored' },
+                { key: 'latex', label: 'LaTeX (.tex)' },
                 { key: 'email', label: 'Apply Email' },
                 { key: 'qa', label: 'Form Answers' },
               ].map((t) => (
                 <button
                   key={t.key}
-                  onClick={() => setOutputTab(t.key as 'resume' | 'diff' | 'email' | 'qa')}
+                  onClick={() => setOutputTab(t.key as 'resume' | 'diff' | 'latex' | 'email' | 'qa')}
                   className={`px-3 py-1.5 rounded-full border text-xs font-medium whitespace-nowrap transition ${
                     outputTab === t.key
                       ? 'bg-[var(--brand)] text-[var(--brand-fg)] border-[var(--brand)]'
@@ -539,16 +563,63 @@ export function TailorView({
             </div>
           )}
 
+          {outputTab === 'latex' && (
+            <div className="card-elevated rounded-2xl p-4 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-[var(--brand)]" />
+                  <div>
+                    <div className="font-bold">ATS-Grade LaTeX Source (.tex)</div>
+                    <div className="text-[var(--fg-subtle)]">
+                      Generated strictly from your verified Master Profile — ready for Overleaf or local compilation.
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadTex}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download .tex
+                  </button>
+                  <a
+                    href="https://www.overleaf.com/project"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] font-medium transition"
+                  >
+                    Open Overleaf
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+              <textarea
+                readOnly
+                rows={16}
+                value={latexSource}
+                className="w-full p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] font-mono text-[11px] leading-relaxed focus:outline-none"
+              />
+            </div>
+          )}
+
           {outputTab === 'email' && (
             <div className="card-elevated rounded-2xl p-4 space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="p-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
-                  <span className="text-[var(--fg-subtle)]">To: </span>
-                  <span className="font-medium font-mono">{activeJob.founderEmail ?? 'careers@company.in'}</span>
-                </div>
+                <label className="block p-2 rounded-lg bg-[var(--bg)] border border-[var(--border)]">
+                  <span className="text-[var(--fg-subtle)] block text-[10.5px] mb-0.5">To (Recruiter / Founder)</span>
+                  <input
+                    type="email"
+                    value={emailTo || activeJob.founderEmail || ''}
+                    onChange={(e) => setEmailTo(e.target.value)}
+                    placeholder="careers@company.com"
+                    className="w-full bg-transparent font-medium font-mono focus:outline-none"
+                  />
+                </label>
                 <div className="p-2.5 rounded-lg bg-[var(--bg)] border border-[var(--border)] truncate">
-                  <span className="text-[var(--fg-subtle)]">Attachment: </span>
-                  <span className="font-medium">{profile.name.replace(/\s+/g, '_')}_{activeJob.company.replace(/\s+/g, '')}.pdf</span>
+                  <span className="text-[var(--fg-subtle)] block text-[10.5px] mb-0.5">Suggested Attachment</span>
+                  <span className="font-medium">{(profile.name || 'resume').replace(/\s+/g, '_')}_{activeJob.company.replace(/\s+/g, '')}.pdf</span>
                 </div>
               </div>
               <div>
@@ -563,10 +634,29 @@ export function TailorView({
                 <div className="text-[var(--fg-subtle)] mb-1">Draft Body</div>
                 <textarea
                   readOnly
-                  rows={11}
+                  rows={10}
                   value={effectiveBody}
                   className="w-full px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--border)] font-mono leading-relaxed"
                 />
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+                <a
+                  href={`mailto:${encodeURIComponent((emailTo || activeJob.founderEmail || '').trim())}?subject=${encodeURIComponent(effectiveSubject)}&body=${encodeURIComponent(effectiveBody)}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-muted)] font-semibold transition"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  Open Mail App
+                </a>
+                <a
+                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent((emailTo || activeJob.founderEmail || '').trim())}&su=${encodeURIComponent(effectiveSubject)}&body=${encodeURIComponent(effectiveBody)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] font-semibold transition"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  Send via Gmail
+                  <ExternalLink className="w-3 h-3" />
+                </a>
               </div>
             </div>
           )}
