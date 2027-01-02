@@ -1,0 +1,32 @@
+name: Daily Job Alerts
+
+on:
+  schedule:
+    # Runs at 03:15 UTC (08:45 AM IST), 15 min after the daily ATS sync cron
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  send-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger DriveRadar daily alerts webhook
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://driveradar-nine.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET is not set in GitHub Actions secrets yet — skipping automated send."
+            exit 0
+          fi
+          response=$(curl -sS -w "\n%{http_code}" -X POST "${SITE_URL}/api/alerts/send" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{"hours":24,"limit":10,"channels":["telegram","email"]}')
+          body=$(echo "$response" | sed '$d')
+          code=$(echo "$response" | tail -n 1)
+          echo "HTTP ${code}: ${body}"
+          if [ "$code" -lt 200 ] || [ "$code" -ge 300 ]; then
+            exit 1
+          fi
