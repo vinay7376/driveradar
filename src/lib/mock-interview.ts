@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { callGeminiJson } from './gemini-client';
 
 export const MockProjectSchema = z.object({
   name: z.string().min(1).max(120),
@@ -151,38 +152,9 @@ export function evaluateAnswerDeterministic(input: MockEvaluateRequest): MockEva
   };
 }
 
-async function callGeminiJson(prompt: string, apiKey: string): Promise<unknown | null> {
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 18000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: 'minimal' },
-          },
-        }),
-      }
-    );
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    return JSON.parse(cleaned);
-  } catch {
-    return null;
-  }
+async function callGemini(prompt: string, apiKey: string): Promise<unknown | null> {
+  const { data } = await callGeminiJson(prompt, apiKey, 15000);
+  return data;
 }
 
 export async function generateMockQuestionsWithAI(
@@ -210,7 +182,7 @@ export async function generateMockQuestionsWithAI(
     `JD_SNAPSHOT:\n${input.jdSnapshot.slice(0, 2500) || '(none)'}`,
   ].join('\n');
 
-  const raw = await callGeminiJson(prompt, apiKey);
+  const raw = await callGemini(prompt, apiKey);
   const parsed = z.object({ questions: z.array(MockQuestionSchema).min(3).max(6) }).safeParse(raw);
   if (!parsed.success) return fallback;
 
@@ -242,7 +214,7 @@ export async function evaluateMockAnswerWithAI(
     `CANDIDATE_ANSWER:\n${input.answer}`,
   ].join('\n');
 
-  const raw = await callGeminiJson(prompt, apiKey);
+  const raw = await callGemini(prompt, apiKey);
   const parsed = z
     .object({
       score: z.number().int().min(1).max(10),

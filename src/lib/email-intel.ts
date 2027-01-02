@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { callGeminiJson } from './gemini-client';
 import { isSafeHttpUrl, type TrackerStatus } from './types';
 
 export const EmailCategorySchema = z.enum([
@@ -296,69 +297,33 @@ export async function analyzeHiringEmailWithAI(
     `BODY:\n${input.body.slice(0, 6000)}`,
   ].join('\n');
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+  const { data: rawData } = await callGeminiJson(prompt, apiKey, 15000);
+  if (!rawData) return baseline;
 
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 18000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: 'minimal' },
-          },
-        }),
-      }
-    );
-    clearTimeout(timeout);
-
-    if (!res.ok) {
-      console.warn(`[email-intel] Gemini fallback to deterministic: HTTP ${res.status}`);
-      return baseline;
-    }
-
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-    const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsedAi = GeminiEmailIntelSchema.safeParse(JSON.parse(cleanedJson));
-    if (!parsedAi.success) {
-      console.warn('[email-intel] Gemini JSON schema mismatch — falling back to deterministic.');
-      return baseline;
-    }
-
-    const ai = parsedAi.data;
-    const mergedRisk = mergeRiskLevel(baseline.riskLevel, ai.riskLevel);
-    const mergedFlags = Array.from(
-      new Set([...baseline.redFlags, ...ai.redFlags.map((f) => f.trim()).filter(Boolean)])
-    ).slice(0, 8);
-
-    return {
-      mode: 'gemini',
-      category: ai.category,
-      confidence: ai.confidence,
-      suggestedTrackerStatus: ai.suggestedTrackerStatus,
-      company: ai.company?.trim() || baseline.company,
-      role: ai.role?.trim() || baseline.role,
-      deadline: ai.deadline?.trim() || baseline.deadline,
-      actionLinks: baseline.actionLinks,
-      summary: ai.summary.trim(),
-      draftReply: mergedRisk === 'danger' ? null : (ai.draftReply ?? baseline.draftReply),
-      riskLevel: mergedRisk,
-      redFlags: mergedFlags,
-    };
-  } catch (err) {
-    console.warn(
-      '[email-intel] Gemini fallback to deterministic:',
-      err instanceof Error ? err.message : 'unknown error'
-    );
+  const parsedAi = GeminiEmailIntelSchema.safeParse(rawData);
+  if (!parsedAi.success) {
+    console.warn('[email-intel] Gemini JSON schema mismatch — falling back to deterministic.');
     return baseline;
   }
+
+  const ai = parsedAi.data;
+  const mergedRisk = mergeRiskLevel(baseline.riskLevel, ai.riskLevel);
+  const mergedFlags = Array.from(
+    new Set([...baseline.redFlags, ...ai.redFlags.map((f) => f.trim()).filter(Boolean)])
+  ).slice(0, 8);
+
+  return {
+    mode: 'gemini',
+    category: ai.category,
+    confidence: ai.confidence,
+    suggestedTrackerStatus: ai.suggestedTrackerStatus,
+    company: ai.company?.trim() || baseline.company,
+    role: ai.role?.trim() || baseline.role,
+    deadline: ai.deadline?.trim() || baseline.deadline,
+    actionLinks: baseline.actionLinks,
+    summary: ai.summary.trim(),
+    draftReply: mergedRisk === 'danger' ? null : (ai.draftReply ?? baseline.draftReply),
+    riskLevel: mergedRisk,
+    redFlags: mergedFlags,
+  };
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { callGeminiJson } from './gemini-client';
 import { buildTailoredOutput, normalizeSkill } from './matcher';
 import type { JobOpportunity, MasterProfile } from './types';
 
@@ -98,46 +99,20 @@ export async function generateTailoredPitch(
     `SELECTED_PROJECTS: ${baseline.selectedProjects.map((p) => `${p.name} (${p.stack.join(', ')}): ${p.bullets.join(' ')}`).join(' || ')}`,
   ].join('\n');
 
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-helium';
+  const { data: rawData, error: aiError } = await callGeminiJson(prompt, apiKey, 15000);
+  if (!rawData) {
+    if (aiError) console.warn('[ai-provider] Gemini fallback to deterministic:', aiError);
+    return {
+      mode: 'deterministic',
+      summary: baseline.summary,
+      coldEmailSubject: baseline.coldEmailSubject,
+      coldEmailBody: baseline.coldEmailBody,
+      blockedUnverifiedMentions: [],
+    };
+  }
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            thinkingConfig: {
-              thinkingLevel: 'minimal',
-            },
-          },
-        }),
-      }
-    );
-    clearTimeout(timeout);
-
-    if (!res.ok) {
-      throw new Error(`Gemini HTTP ${res.status} (model=${model})`);
-    }
-
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) throw new Error('Empty Gemini response');
-
-    const cleanedJson = rawText
-      .trim()
-      .replace(/^```(?:json)?\s*/i, '')
-      .replace(/\s*```$/, '')
-      .trim();
-    const parsed = GeminiJsonSchema.parse(JSON.parse(cleanedJson));
+    const parsed = GeminiJsonSchema.parse(rawData);
     const combined = `${parsed.summary}\n${parsed.coldEmailSubject}\n${parsed.coldEmailBody}`;
     const blocked = detectUnverifiedSkillMentions(combined, job, profile);
 
@@ -149,10 +124,8 @@ export async function generateTailoredPitch(
       blockedUnverifiedMentions: blocked,
     };
   } catch (err) {
-    // Log error class/status only (never the API key or request URL).
-    const reason = err instanceof Error ? err.message : 'Unknown error';
+    const reason = err instanceof Error ? err.message : 'Schema mismatch';
     console.warn('[ai-provider] Gemini fallback to deterministic:', reason);
-    // Fail safe to deterministic truthful engine so user flow never breaks.
     return {
       mode: 'deterministic',
       summary: baseline.summary,
