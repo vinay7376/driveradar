@@ -1,7 +1,7 @@
 # DriveRadar
 
 **Don't just browse jobs — tailor truthfully, rank semantically, apply fast, and never miss an OA deadline.**  
-India-first AI Career Co-Pilot & Live Opportunity Radar for engineering students and freshers — unifying **62 verified live ATS boards**, real interactive India hiring maps (including live **Google Map** embed), zero-hallucination **Gemini AI** resume tailoring & **LaTeX (`.tex`)** export, **Gemini Embeddings** semantic job ranking, hiring-email scam/bond trap detection, a snapshot-aware **AI Mock Interviewer**, a **7-Day Skill Sprint Planner**, and automated daily Telegram alerts.
+India-first AI Career Co-Pilot & Live Opportunity Radar for engineering students and freshers — unifying **77 live verified sources** (ATS boards + free public remote APIs), real interactive India hiring maps (including live **Google Map** embed), zero-hallucination **Gemini AI** resume tailoring & **LaTeX (`.tex`)** export, **Gemini Embeddings** semantic job ranking, hiring-email scam/bond trap detection, zero-OAuth **Gmail Auto-Sync Apps Script**, a snapshot-aware **AI Mock Interviewer**, a **7-Day Skill Sprint Planner**, and automated daily Telegram alerts.
 
 - **Live Production:** [https://driveradar-nine.vercel.app/](https://driveradar-nine.vercel.app/)
 - **Telegram Alerts Channel:** [t.me/driveradar_jobs_live](https://t.me/driveradar_jobs_live)
@@ -20,7 +20,7 @@ flowchart LR
   end
 
   subgraph Edge["Vercel Serverless (Next.js 16.5 · TypeScript strict)"]
-    ATS["GET /api/ats-sync\n(62 ATS Boards · Batched · Dedup)"]
+    ATS["GET /api/ats-sync\n(77 Live Sources · Batched · Dedup)"]
     AI["Shared Gemini Client\n(gemini-3.5-flash-lite → gemini-3.8-flash)"]
     EMB["POST /api/semantic-match\n(gemini-embedding-001 · 768-dim · Cosine)"]
     MAIL["POST /api/email-intel\n(Scam/Bond Detector + AI)"]

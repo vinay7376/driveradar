@@ -84,47 +84,54 @@ export function TrackerView({ tracker, onMoveStatus, onDelete, onOpenSnapshot }:
 
       {/* Kanban Board */}
       <div className="overflow-x-auto pb-2">
-        <div className="grid grid-cols-6 gap-3.5 min-w-[1180px]">
+        <div className="grid grid-cols-6 gap-2.5 min-w-[940px] xl:min-w-0">
           {COLUMNS.map((col) => {
             const matchStatuses = col.group ?? [col.key];
             const items = tracker.filter((t) => matchStatuses.includes(t.status));
             return (
               <div
                 key={col.key}
-                className="card-elevated rounded-2xl p-3 space-y-2.5 min-h-[320px] flex flex-col"
+                className="card-elevated rounded-2xl p-2.5 space-y-2 min-h-[320px] flex flex-col"
               >
-                <div className="flex items-center justify-between text-xs font-semibold pb-2.5 border-b border-[var(--border)]">
-                  <span className="inline-flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${col.dotColor}`} />
-                    {col.label}
+                <div className="flex items-center justify-between gap-1 text-[11px] font-semibold pb-2 border-b border-[var(--border)]">
+                  <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotColor}`} />
+                    <span className="truncate">{col.label}</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--bg)] border border-[var(--border)] font-mono text-[11px] tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[var(--bg)] border border-[var(--border)] font-mono text-[10.5px] tabular-nums shrink-0">
                     {items.length}
                   </span>
                 </div>
 
                 {items.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed border-[var(--border)] text-xs text-[var(--fg-subtle)] py-10 px-2 text-center">
+                  <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed border-[var(--border)] text-[11px] text-[var(--fg-subtle)] py-10 px-2 text-center">
                     No roles here
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {items.map((entry) => (
                       <div
                         key={entry.id}
-                        className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)]/50 space-y-2 text-xs transition"
+                        className="p-2.5 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)]/50 space-y-2 text-xs transition"
                       >
-                        <div>
-                          <div className="font-semibold leading-snug line-clamp-2">{entry.role}</div>
-                          <div className="text-[var(--fg-subtle)] mt-0.5 truncate">
+                        <button
+                          type="button"
+                          onClick={() => onOpenSnapshot(entry)}
+                          className="w-full text-left group"
+                          title="Open snapshot & AI mock interview"
+                        >
+                          <div className="font-semibold leading-snug line-clamp-2 group-hover:text-[var(--brand)] transition">
+                            {entry.role}
+                          </div>
+                          <div className="text-[11px] text-[var(--fg-subtle)] mt-0.5 truncate">
                             {entry.company} · {entry.date}
                           </div>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 font-mono text-[11px] text-[var(--success)] font-bold tabular-nums">
+                        </button>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 font-mono text-[10.5px] text-[var(--success)] font-bold tabular-nums shrink-0">
                             {entry.matchScore}%
                           </span>
-                          <span className="text-[11px] text-[var(--fg-subtle)] truncate max-w-[100px]">
+                          <span className="text-[10.5px] text-[var(--fg-subtle)] truncate">
                             {entry.status === 'ghosted' ? 'Ghosted' : entry.channel}
                           </span>
                         </div>

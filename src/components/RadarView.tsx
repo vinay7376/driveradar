@@ -459,7 +459,7 @@ export function RadarView({
       <div className="flex items-center justify-between text-xs text-[var(--fg-subtle)] px-1">
         <span>
           {isLoading && filteredJobs.length === 0 ? (
-            'Syncing verified live roles from 62 ATS boards…'
+            'Syncing verified live roles from 77 live verified sources…'
           ) : (
             <>
               Showing <strong className="text-[var(--fg)] font-mono tabular-nums">{filteredJobs.length}</strong> live verified{' '}
