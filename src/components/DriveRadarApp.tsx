@@ -553,7 +553,7 @@ export function DriveRadarApp() {
             </button>
           </div>
           <div className={`text-[11px] text-[var(--fg-subtle)] px-1 leading-snug ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-            Live Radar · 64 Live Sources · MV3 ext.
+            Live Radar · 77 Live Sources · MV3 ext.
           </div>
         </div>
       </aside>

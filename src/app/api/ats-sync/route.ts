@@ -7,13 +7,19 @@ import {
   normalizeArbeitnowJob,
   normalizeAshbyJob,
   normalizeGreenhouseJob,
+  normalizeHimalayasJob,
+  normalizeJobicyJob,
   normalizeLeverPosting,
   normalizeRemotiveJob,
+  normalizeSmartRecruitersJob,
   type ArbeitnowJob,
   type AshbyJob,
   type GreenhouseJob,
+  type HimalayasJob,
+  type JobicyJob,
   type LeverPosting,
   type RemotiveJob,
+  type SmartRecruitersJob,
 } from '@/lib/ats-fetchers';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import type { JobOpportunity } from '@/lib/types';
@@ -40,7 +46,7 @@ let cachedSync: CachedAtsResponse | null = null;
 
 interface SourceSpec {
   company: string;
-  provider: 'greenhouse' | 'lever' | 'ashby';
+  provider: 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters';
   slug: string;
 }
 
@@ -113,6 +119,18 @@ const PUBLIC_BOARDS: SourceSpec[] = [
   { company: 'Sierra', provider: 'ashby', slug: 'sierra' },
   { company: 'Decagon', provider: 'ashby', slug: 'decagon' },
   { company: 'E2B', provider: 'ashby', slug: 'e2b' },
+  // Newly verified India/MNC & developer-tool boards (SmartRecruiters, Greenhouse & Ashby)
+  { company: 'Freshworks', provider: 'smartrecruiters', slug: 'Freshworks' },
+  { company: 'Bosch', provider: 'smartrecruiters', slug: 'BoschGroup' },
+  { company: 'Pure Storage', provider: 'greenhouse', slug: 'purestorage' },
+  { company: 'Brex', provider: 'greenhouse', slug: 'brex' },
+  { company: 'Discord', provider: 'greenhouse', slug: 'discord' },
+  { company: 'Airtable', provider: 'greenhouse', slug: 'airtable' },
+  { company: 'Modal', provider: 'ashby', slug: 'modal' },
+  { company: 'Deepgram', provider: 'ashby', slug: 'deepgram' },
+  { company: 'OpenRouter', provider: 'ashby', slug: 'openrouter' },
+  { company: 'Clerk', provider: 'ashby', slug: 'clerk' },
+  { company: 'Neon', provider: 'ashby', slug: 'neon' },
 ];
 
 const INDIA_CITY_RE = /\b(india|bengaluru|bangalore|hyderabad|pune|noida|gurugram|gurgaon|chennai|mumbai|delhi|ncr|kolkata|ahmedabad|indore|jaipur|kochi)\b/i;
@@ -201,6 +219,29 @@ export async function GET(request: Request) {
         const jobs = fresher.slice(0, PER_BOARD_LIMIT).map((j) => normalizeLeverPosting(board.company, j));
         fetched.push(...jobs);
         sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
+      } else if (board.provider === 'smartrecruiters') {
+        const res = await fetchWithTimeout(
+          `https://api.smartrecruiters.com/v1/companies/${board.slug}/postings?limit=25`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { content?: SmartRecruitersJob[] };
+        const regional = (data.content ?? []).filter(
+          (j) =>
+            j.location?.remote ||
+            INDIA_OR_REMOTE_RE.test(`${j.name} ${j.location?.fullLocation ?? ''} ${j.location?.city ?? ''}`)
+        );
+        const fresher = prioritizeIndia(
+          regional.filter((j) => isFresherFriendlyTitle(j.name)),
+          (j) => `${j.name} ${j.location?.fullLocation ?? ''}`
+        );
+        filteredOutSenior += regional.filter(
+          (j) => /\b(engineer|developer|software|sde)\b/i.test(j.name) && !isFresherFriendlyTitle(j.name)
+        ).length;
+        const jobs = fresher
+          .slice(0, PER_BOARD_LIMIT)
+          .map((j) => normalizeSmartRecruitersJob(board.company, board.slug, j));
+        fetched.push(...jobs);
+        sourceStatus.push({ company: board.company, provider: board.provider, ok: true, count: jobs.length });
       } else {
         const res = await fetchWithTimeout(
           `https://api.ashbyhq.com/posting-api/job-board/${board.slug}`
@@ -231,7 +272,7 @@ export async function GET(request: Request) {
     await Promise.all(PUBLIC_BOARDS.slice(i, i + FETCH_BATCH_SIZE).map(fetchBoard));
   }
 
-  // Free, zero-key public remote/global job APIs (Remotive & Arbeitnow)
+  // Free, zero-key public remote/global job APIs (Remotive, Arbeitnow, Jobicy & Himalayas)
   await Promise.allSettled([
     (async () => {
       try {
@@ -276,6 +317,54 @@ export async function GET(request: Request) {
         sourceStatus.push({
           company: 'Arbeitnow',
           provider: 'arbeitnow',
+          ok: false,
+          count: 0,
+          error: err instanceof Error ? err.message : 'Request failed',
+        });
+      }
+    })(),
+    (async () => {
+      try {
+        const res = await fetchWithTimeout('https://jobicy.com/api/v2/remote-jobs?count=20&tag=software');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { jobs?: JobicyJob[] };
+        const fresher = (data.jobs ?? []).filter(
+          (j) =>
+            isFresherFriendlyTitle(j.jobTitle) &&
+            /worldwide|anywhere|india|asia|apac|global|remote/i.test(j.jobGeo ?? 'worldwide')
+        );
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map(normalizeJobicyJob);
+        fetched.push(...jobs);
+        sourceStatus.push({ company: 'Jobicy', provider: 'jobicy', ok: true, count: jobs.length });
+      } catch (err) {
+        sourceStatus.push({
+          company: 'Jobicy',
+          provider: 'jobicy',
+          ok: false,
+          count: 0,
+          error: err instanceof Error ? err.message : 'Request failed',
+        });
+      }
+    })(),
+    (async () => {
+      try {
+        const res = await fetchWithTimeout('https://himalayas.app/jobs/api?limit=25');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { jobs?: HimalayasJob[] };
+        const fresher = (data.jobs ?? []).filter((j) => {
+          const restrictions = (j.locationRestrictions ?? []).join(' ');
+          return (
+            isFresherFriendlyTitle(j.title) &&
+            (!restrictions || /worldwide|anywhere|india|asia|apac|global/i.test(restrictions))
+          );
+        });
+        const jobs = fresher.slice(0, PER_BOARD_LIMIT).map(normalizeHimalayasJob);
+        fetched.push(...jobs);
+        sourceStatus.push({ company: 'Himalayas', provider: 'himalayas', ok: true, count: jobs.length });
+      } catch (err) {
+        sourceStatus.push({
+          company: 'Himalayas',
+          provider: 'himalayas',
           ok: false,
           count: 0,
           error: err instanceof Error ? err.message : 'Request failed',

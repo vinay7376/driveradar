@@ -205,6 +205,133 @@ export function normalizeArbeitnowJob(raw: ArbeitnowJob): JobOpportunity {
   };
 }
 
+export interface SmartRecruitersJob {
+  id: string;
+  name: string;
+  releasedDate?: string;
+  location?: {
+    city?: string;
+    region?: string;
+    country?: string;
+    remote?: boolean;
+    hybrid?: boolean;
+    fullLocation?: string;
+  };
+  company?: {
+    identifier?: string;
+    name?: string;
+  };
+}
+
+export function normalizeSmartRecruitersJob(
+  companyLabel: string,
+  companySlug: string,
+  raw: SmartRecruitersJob
+): JobOpportunity {
+  const loc = raw.location?.fullLocation || raw.location?.city || (raw.location?.remote ? 'Remote' : '');
+  const combined = `${raw.name} ${loc}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `sr_${companySlug.toLowerCase().replace(/\W+/g, '_')}_${raw.id}`,
+    externalKey: `smartrecruiters:${companySlug.toLowerCase()}:${raw.id}`,
+    company: raw.company?.name?.trim() || companyLabel,
+    role: raw.name.trim(),
+    category: /intern|graduate|fresher|trainee|campus/i.test(raw.name) ? 'campus' : 'mnc',
+    source: 'SmartRecruiters',
+    applyUrl: `https://jobs.smartrecruiters.com/${companySlug}/${raw.id}`,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: raw.location?.remote ? 'Remote' : detectCity(loc || combined),
+    workMode: raw.location?.remote
+      ? 'Remote'
+      : raw.location?.hybrid || /hybrid/i.test(loc)
+        ? 'Hybrid'
+        : 'On-Site',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.releasedDate ? new Date(raw.releasedDate).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.name),
+    skills: skills.length > 0 ? skills : ['DSA', 'Git'],
+    description: `${raw.name.trim()} at ${companyLabel}${loc ? ` (${loc})` : ''}. Direct official SmartRecruiters posting.`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
+export interface JobicyJob {
+  id: number | string;
+  jobTitle: string;
+  companyName: string;
+  url: string;
+  jobGeo?: string;
+  pubDate?: string;
+  jobDescription?: string;
+}
+
+export function normalizeJobicyJob(raw: JobicyJob): JobOpportunity {
+  const description = cleanJobDescription(raw.jobDescription ?? '');
+  const loc = raw.jobGeo ?? 'Remote';
+  const combined = `${raw.jobTitle} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+
+  return {
+    id: `jc_${raw.id}`,
+    externalKey: `jobicy:${raw.id}`,
+    company: raw.companyName.trim() || 'Remote Company',
+    role: raw.jobTitle.trim(),
+    category: /intern|graduate|fresher|junior/i.test(raw.jobTitle) ? 'campus' : 'startup',
+    source: 'Jobicy',
+    applyUrl: raw.url,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: 'Remote',
+    workMode: 'Remote',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.pubDate ? new Date(raw.pubDate).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.jobTitle),
+    skills: skills.length > 0 ? skills : ['JavaScript', 'Git'],
+    description: description.slice(0, 600) || `${raw.jobTitle} at ${raw.companyName}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
+export interface HimalayasJob {
+  guid: string;
+  title: string;
+  companyName: string;
+  applicationLink: string;
+  locationRestrictions?: string[];
+  pubDate?: number;
+  description?: string;
+}
+
+export function normalizeHimalayasJob(raw: HimalayasJob): JobOpportunity {
+  const description = cleanJobDescription(raw.description ?? '');
+  const loc = (raw.locationRestrictions ?? []).join(', ') || 'Remote';
+  const combined = `${raw.title} ${loc} ${description}`;
+  const skills = extractSkills(combined);
+  const slugId = raw.guid.split('/').filter(Boolean).pop() ?? raw.title.toLowerCase().replace(/\W+/g, '_');
+
+  return {
+    id: `hm_${slugId.slice(0, 80)}`,
+    externalKey: `himalayas:${raw.guid}`,
+    company: raw.companyName.trim() || 'Remote Company',
+    role: raw.title.trim(),
+    category: /intern|graduate|fresher|junior/i.test(raw.title) ? 'campus' : 'startup',
+    source: 'Himalayas',
+    applyUrl: raw.applicationLink,
+    batch: /2027/.test(combined) ? ['2027'] : ['2026', '2025'],
+    city: 'Remote',
+    workMode: 'Remote',
+    ctc: 'See official portal',
+    postedAgo: 'Live Sync',
+    postedAt: raw.pubDate ? new Date(raw.pubDate * 1000).toISOString() : new Date().toISOString(),
+    isTech: !NON_TECH_EXCLUDE_RE.test(raw.title),
+    skills: skills.length > 0 ? skills : ['TypeScript', 'Git'],
+    description: description.slice(0, 600) || `${raw.title} at ${raw.companyName}`,
+    votes: { active: 1, oa: 0, bpo: 0, closed: 0 },
+  };
+}
+
 const FRESHER_TECH_RE = /\b(engineer|developer|software|sde|intern|frontend|backend|full[\s-]?stack|data|graduate|trainee)\b/i;
 const SENIOR_EXCLUDE_RE = /\b(senior|sr\.?|staff|principal|lead|tech lead|manager|director|head of|vp|vice president|architect|distinguished|evangelist|ii|iii|iv|3|4|5)\b/i;
 const NON_TECH_EXCLUDE_RE = /\b(product management|project management|program management|devrel|developer relations|developer advocate|marketing|designer|design|recruiter|recruiting|talent|legal|counsel|finance|accounting|hr|hrbp|human resources|people partner|people ops|operations|sales|account executive|customer success|solutions consultant|business analyst|business growth|business development|growth intern|partnership|content writer|copywriter|social media|community manager)\b/i;
