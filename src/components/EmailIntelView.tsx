@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { EmailCategory, EmailIntelResult } from '@/lib/email-intel';
 import type { TrackerEntry } from '@/lib/types';
+import { GmailAutoSyncCard } from './GmailAutoSyncCard';
 
 const CATEGORY_META: Record<EmailCategory, { label: string; badgeClass: string }> = {
   oa_invite: {
@@ -465,6 +466,8 @@ export function EmailIntelView({
           )}
         </div>
       </div>
+
+      <GmailAutoSyncCard onToast={onToast} />
     </div>
   );
 }
