@@ -1,30 +1,35 @@
 # DriveRadar
 
-**Stop Applying. Start Preparing.**  
-India-first AI Career Co-Pilot & Live Opportunity Radar for engineering students and freshers — unifying verified ATS jobs, early-stage startups (3–50 employees), off/on-campus drives, and tech-only walk-in drives in one place.
+**Don't just browse jobs — tailor truthfully, apply fast, and never miss an OA deadline.**  
+India-first AI Career Co-Pilot & Live Opportunity Radar for engineering students and freshers — unifying **62 verified live ATS boards**, real interactive India hiring maps, zero-hallucination AI resume tailoring, hiring-email intelligence, and automated daily job alerts.
 
-![CI](https://github.com/vinay7376/driveradar/actions/workflows/ci.yml/badge.svg)
+- **Live Production:** [https://driveradar-nine.vercel.app/](https://driveradar-nine.vercel.app/)
+- **CI Status:** ![CI](https://github.com/vinay7376/driveradar/actions/workflows/ci.yml/badge.svg)
 
 ---
 
 ## Core Features
 
 - **Live Opportunity Radar (`src/components/RadarView.tsx`)**
-  - Pulls fresher-friendly roles from **18 verified public ATS boards** across **Greenhouse, Lever & Ashby** (`GET /api/ats-sync` with 10-min cache, senior-role exclusion & cross-source deduplication).
-  - Separates early-stage startups, walk-in drives (venue, schedule, docs checklist), off/on-campus drives, and community-flagged BPO/non-tech traps.
-  - Built-in **Eligibility Engine** (`src/lib/eligibility.ts`) checking CGPA, batch, branch & location, plus **SSRF-safe Dead-Link Checker** (`POST /api/check-link`).
-- **Truthful Resume Tailor & Real PDF Export**
-  - Upload **`.pdf`, `.docx`, `.txt`, or `.md`** resumes (5 MB cap + magic-byte validation in `src/lib/resume-extract.ts`).
-  - Zero-hallucination JD tailoring (`src/lib/ai-provider.ts` + `sanitizeUnverifiedClaims`) — supports optional `GEMINI_API_KEY` with deterministic fallback.
-  - Exports real single-column ATS-friendly **PDF** via `@react-pdf/renderer` (`POST /api/resume-pdf`).
-- **6-Stage Application Tracker & Immutable Snapshots**
-  - `Saved → Applied → OA / Test → Interview → Offer → Rejected / Ghosted` with callback rate, application timeline, editable notes, and DPDP JSON export/delete.
-- **Public SEO & City Hiring Heatmap**
-  - Interactive India SVG city hiring heatmap + static pre-rendered [`/walk-ins`](/walk-ins), 8 `/city/[slug]` hubs, `/sitemap.xml`, `/robots.txt`, and OpenGraph metadata.
+  - Pulls verified, fresher-friendly tech roles from **62 healthy public ATS boards** across **Greenhouse, Lever & Ashby** (`GET /api/ats-sync`, batched fetching, India-city prioritization, non-coding & senior role exclusion, cross-source deduplication).
+  - Scannable cards with relative freshness (`2h ago`, `3d ago`), `Verified ATS` badge, **Work Mode / Batch / City / Sort (`Match` / `Newest`)** filters, live loading skeleton, and **Eligibility Engine** (`src/lib/eligibility.ts`).
+- **Real Interactive India Hiring Map (`src/components/IndiaLeafletMap.tsx`)**
+  - Leaflet 1.9.4 with **3 real basemap layers**: **OpenStreetMap Street**, **Esri World Imagery Satellite + Labels**, and **watermark-free OSM Dark Mode**.
+  - Non-overlapping radial labels across 8 Indian tech hubs (`Bengaluru`, `Hyderabad`, `Pune`, `Noida / NCR`, `Chennai`, `Mumbai`, `Indore`, `Jaipur`), metric scale bar, and direct Google Maps links.
+- **Truthful AI Resume Tailor + Side-by-Side Diff (`src/components/TailorView.tsx`)**
+  - Zero-hallucination tailoring powered by **Gemini** (`/api/tailor`) with strict deterministic guardrail — missing JD skills go to Prep Gaps, never invented.
+  - **`Original vs Tailored`** comparison tab showing exact **ATS Lift**, **What Changed**, and **Prioritized vs Still Missing** skills, plus real single-column **ATS PDF export** (`POST /api/resume-pdf`).
+- **Master Profile & Private Cloud Resume Vault (`src/components/ProfileView.tsx`, `src/components/CloudResumeVault.tsx`)**
+  - Upload **`.pdf`, `.docx`, `.txt`, or `.md`** resumes (5 MB cap + magic-byte validation), 1-click quick-add skill chips, 1-click sample project loader, and private **Supabase Storage (`ap-south-1` Mumbai)** with owner-only RLS & signed download links.
+- **Email Intelligence & Daily Alerts Engine**
+  - **`EmailIntelView`** (`POST /api/email-intel`): Classifies OA invites, interviews, offers, rejections & drives; extracts deadlines, safe links & approval-required reply drafts; 1-click save to Tracker + sample OA/interview buttons.
+  - **`AlertsModal` + API** (`GET /api/alerts/digest`, `POST /api/alerts/send`): Generates ready-to-broadcast **WhatsApp / Telegram / Email** digests and supports `CRON_SECRET`-protected automated daily sending via `.github/workflows/daily-alerts.yml` (8:45 AM IST).
+- **Live Postgres SEO Directories**
+  - Public, Partial-Prerendered pages backed by **live PostgreSQL** (zero demo data): [`/companies`](/companies), [`/roles`](/roles) + 8 `/roles/[slug]` tracks, 8 `/city/[slug]` hubs, [`/walk-ins`](/walk-ins), `/sitemap.xml`, and `/robots.txt`.
+- **6-Stage Application Tracker & Skill Gaps Hub**
+  - Kanban board (`Saved → Applied → OA / Test → Interview → Offer → Closed`) with immutable JD/email snapshots, callback rate, daily prep checklist progress bar, and DPDP JSON export/wipe.
 - **Chrome Extension MV3 Beta (`extension/`)**
-  - Loadable unpacked MV3 extension with **1-click Master Profile JSON sync** and automated 1:1 rule parity tests against `src/lib/autofill-matcher.ts`.
-- **PostgreSQL + Drizzle ORM Ready (`src/db/`)**
-  - Normalized 9-table schema, lazy pooler-safe client (`prepare: false` for Supabase / Neon), SQL migration (`drizzle/0000_sparkling_shinobi_shaw.sql`), repository mappers, and idempotent seed script.
+  - Loadable unpacked MV3 extension with **1-click Master Profile JSON sync** and `pnpm extension:pack` release packager (`dist/driveradar-extension-mv3.zip`).
 
 ---
 
@@ -33,67 +38,45 @@ India-first AI Career Co-Pilot & Live Opportunity Radar for engineering students
 | Layer | Technology |
 | :--- | :--- |
 | Framework | Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TypeScript (`strict`) |
-| Styling | Tailwind CSS v4, `lucide-react` |
-| Validation & AI | Zod v4, pluggable Gemini API (`GEMINI_API_KEY`) with deterministic guardrail |
-| Documents | `@react-pdf/renderer` (export), `unpdf` + `mammoth` (PDF/DOCX import) |
-| Database | PostgreSQL + Drizzle ORM (`postgres` driver, Supabase/Neon ready) |
-| Testing & CI | Vitest (unit & parity tests), ESLint, GitHub Actions CI |
-| Extension | Chrome Manifest V3 (`extension/`) |
+| Styling & Maps | Tailwind CSS v4 (Obsidian & Royal Cobalt theme), `lucide-react`, Leaflet 1.9.4 |
+| Database & Auth | Supabase PostgreSQL (`ap-south-1`), Drizzle ORM (9 tables, 4 migrations, hardened RLS), `@supabase/ssr` (Magic Link + Google OAuth), private Storage bucket |
+| Validation & AI | Zod v4, Gemini API (`GEMINI_API_KEY`) with truthfulness guardrail |
+| Documents | `@react-pdf/renderer` (PDF export), `unpdf` + `mammoth` (PDF/DOCX import) |
+| Testing & CI | Vitest (26 files / 95 tests), ESLint (`--max-warnings 0`), GitHub Actions CI + Daily Alerts cron |
 
 ---
 
-## Local Quick Start (2 Minutes)
+## Local Development
 
 ```bash
 pnpm install
-pnpm test:run      # Run all Vitest unit, security & parity tests
-pnpm typecheck     # Strict TypeScript check
-pnpm lint          # ESLint check
-pnpm build         # Production Next.js build
-pnpm dev           # Start at http://localhost:3000
+pnpm dev
 ```
 
-## Production Deploy Stack: **Vercel (`bom1` Mumbai) + Supabase (`ap-south-1` Mumbai)**
+Verify locally:
 
-1. **Supabase:** Create a project in **Mumbai (`ap-south-1`)**, copy the **Transaction Pooler (port `6543`)** URI as `DATABASE_URL`, and create a private Storage bucket named `resumes`.
-2. **Vercel:** Import `vinay7376/driveradar` (already configured via `vercel.json` for Mumbai `bom1` + daily ATS cron at 08:30 AM IST) and set:
-   - `DATABASE_URL` (Supabase Transaction Pooler URI, port `6543`)
-   - `AUTH_SECRET` (random string, **>= 32 chars** — signs HMAC-SHA256 `HttpOnly` session cookies; fails closed when unset)
-   - `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` *(for private `resumes` bucket PDF/DOCX storage)*
-   - `NEXT_PUBLIC_SITE_URL` *(your live Vercel URL)*
-   - `GEMINI_API_KEY` *(optional — enables live AI phrasing in `/api/tailor`)*
-3. Push schema and seed sample opportunities idempotently:
-   ```bash
-   pnpm db:push
-   pnpm db:seed
-   ```
-See [`src/db/README.md`](src/db/README.md) for schema details.
+```bash
+pnpm test:run
+pnpm typecheck
+pnpm lint
+pnpm build
+pnpm extension:pack
+```
 
-## API Endpoints
+---
 
-| Method | Route | Purpose |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Service status & boolean DB/AI readiness flags (no secrets) |
-| `GET` | `/api/v1/opportunities` | Paginated, filterable opportunities (`postgres` when configured, `snapshot-fallback` otherwise) |
-| `GET`, `POST` | `/api/v1/applications` | Auth-gated (`401`), ownership-scoped tracker CRUD (`503` until `DATABASE_URL` is set) |
-| `PATCH`, `DELETE` | `/api/v1/applications/[id]` | Auth-gated (`401`), UUID-validated, ownership-scoped status/timeline/notes updates |
-| `GET`, `PUT` | `/api/v1/profile` | Auth-gated (`401`), ownership-scoped Master Profile sync (`503` until `DATABASE_URL` is set) |
-| `POST` | `/api/v1/votes` | Auth-gated (`401`) community trust voting with unique-vote `409` guard |
-| `GET` | `/api/v1/auth/session` | Safe session status inspection (never returns raw tokens/secrets) |
-| `POST` | `/api/v1/auth/logout` | Clears `HttpOnly` session cookie (`Max-Age=0`) |
-| `GET` | `/api/ats-sync` | Live sync across 18 Greenhouse/Lever/Ashby boards (cached, rate-limited) |
-| `POST` | `/api/parse` | Parse raw WhatsApp/Telegram/JD text into structured opportunity |
-| `POST` | `/api/founder-post` | Validate & publish startup/walk-in quick-post with trap detection |
-| `POST` | `/api/parse-resume` | Extract structured profile from `.pdf`, `.docx`, `.txt`, `.md`, or raw text |
-| `POST` | `/api/tailor` | Truthful JD-aligned resume summary & cold email draft |
-| `POST` | `/api/resume-pdf` | Generate selectable-text A4 ATS resume PDF |
-| `POST` | `/api/check-link` | SSRF-safe HTTP status probe for official job portal URLs |
+## Environment Variables
 
-## Current Status & Honest Roadmap
+Required for full production functionality (never commit secrets):
 
-- **Current persistence:** Local browser `localStorage` by default; PostgreSQL + Drizzle schema, migration & repository layer are ready to switch on once `DATABASE_URL` is configured.
-- **Next milestones:** Wire user Auth (RBAC: student / founder / TPO / admin) + DB-backed API routes, object storage for uploaded PDFs, scheduled dead-link cron worker, real Chrome E2E autofill testing, Gmail read-only OA/rejection sync, and public beta launch.
+- `DATABASE_URL` — Supabase PostgreSQL Transaction Pooler URL (`port 6543`)
+- `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_URL` — Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase browser-safe publishable key
+- `SUPABASE_SERVICE_ROLE_KEY` — Server-only privileged key (never expose to client)
+- `GEMINI_API_KEY` — Optional; enables live Gemini polish on `/api/tailor`
 
-## License
+Optional for automated daily alerts (`POST /api/alerts/send`):
 
-MIT / Private evaluation note — check repository permissions before commercial redistribution.
+- `CRON_SECRET` — Bearer token guarding `/api/alerts/send` (also add in GitHub Actions Secrets for `.github/workflows/daily-alerts.yml`)
+- `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` — For Telegram channel broadcasts
+- `RESEND_API_KEY` & `ALERT_TO_EMAIL` — For daily email digests
