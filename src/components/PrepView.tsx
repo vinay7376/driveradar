@@ -1,8 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckSquare, Clock, Plus, Square, Target, Trash2 } from 'lucide-react';
-import { computeSkillGaps } from '@/lib/matcher';
+import {
+  CheckCircle2,
+  CheckSquare,
+  Flame,
+  Plus,
+  Sparkles,
+  Square,
+  Target,
+  Trash2,
+} from 'lucide-react';
+import { computeSkillGaps, isLikelyBpoTrap } from '@/lib/matcher';
 import type { JobOpportunity, MasterProfile, PrepItem, TrackerEntry } from '@/lib/types';
 
 interface PrepViewProps {
@@ -16,6 +25,12 @@ interface PrepViewProps {
   onDeleteChecklist: (id: string) => void;
 }
 
+const SUGGESTED_TASKS = [
+  'Solve 2 Medium DSA problems',
+  'Update 1 project README with metrics',
+  'Review SQL joins & indexing',
+];
+
 export function PrepView({
   jobs,
   profile,
@@ -27,10 +42,18 @@ export function PrepView({
   onDeleteChecklist,
 }: PrepViewProps) {
   const [newTask, setNewTask] = useState('');
+  const liveTechCount = useMemo(
+    () => jobs.filter((j) => !isLikelyBpoTrap(j)).length,
+    [jobs]
+  );
   const gaps = useMemo(() => computeSkillGaps(jobs, profile), [jobs, profile]);
   const hoursSaved = Math.round(tracker.length * 1.5);
   const doneCount = checklist.filter((c) => c.done).length;
   const progressPct = checklist.length > 0 ? Math.round((doneCount / checklist.length) * 100) : 0;
+
+  const highImpact = gaps.filter((g) => g.percentage >= 25).slice(0, 6);
+  const strongBoost = gaps.filter((g) => g.percentage < 25 && g.percentage >= 12).slice(0, 6);
+  const bonusSkills = gaps.filter((g) => g.percentage < 12).slice(0, 6);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,83 +63,170 @@ export function PrepView({
     setNewTask('');
   };
 
-  return (
-    <div className="space-y-5">
-      <div className="card-3d rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">
-            <Target className="w-5 h-5" />
+  const renderTier = (
+    title: string,
+    subtitle: string,
+    items: typeof gaps,
+    badgeClass: string,
+    barClass: string
+  ) => {
+    if (items.length === 0) return null;
+    return (
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${badgeClass}`}>
+              {title}
+            </span>
+            <span className="text-[11px] text-[var(--fg-subtle)]">{subtitle}</span>
           </div>
-          <div>
-            <h2 className="text-sm font-bold">Stop Blind-Applying. Start Targeting.</h2>
-            <p className="text-xs text-[var(--fg-subtle)] mt-0.5">
-              Every missing skill below is mined directly from live tech JDs against your Master Profile.
-            </p>
-          </div>
+          <span className="text-[11px] font-mono text-[var(--fg-subtle)]">{items.length}</span>
         </div>
-        <div className="flex items-center gap-3 shrink-0 sm:text-right">
-          <div>
-            <div className="text-xs font-medium text-[var(--fg-subtle)]">Est. Form-Filling Saved</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-[var(--success)]">{hoursSaved} hrs</div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[var(--success)] flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 card-elevated rounded-2xl p-5 space-y-3.5">
-          <div>
-            <h3 className="text-sm font-bold">Top Missing Skills Across Live Tech Roles</h3>
-            <p className="text-xs text-[var(--fg-subtle)] mt-0.5">
-              After shipping a real project with a skill, mark it learned to unlock higher match scores.
-            </p>
-          </div>
-          {gaps.length === 0 ? (
-            <div className="p-5 rounded-xl bg-emerald-500/8 border border-emerald-500/25 text-xs text-[var(--success)] font-medium text-center">
-              Zero major skill gaps remaining across all live tech roles!
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {gaps.slice(0, 8).map((gap) => (
-                <div
-                  key={gap.skill}
-                  className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)]/40 flex items-center justify-between gap-3 text-xs transition"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between gap-2">
-                      <span className="font-semibold">{gap.skill}</span>
-                      <span className="font-mono tabular-nums text-[var(--fg-subtle)]">
-                        {gap.percentage}% of live roles
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-[var(--surface-muted)] mt-1.5 overflow-hidden">
-                      <div
-                        className="h-full bg-[var(--warning)] rounded-full transition-all duration-300"
-                        style={{ width: `${Math.min(100, gap.percentage * 1.6)}%` }}
-                      />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {items.map((gap) => {
+            const roleEstimate = Math.max(1, Math.round((gap.percentage / 100) * liveTechCount));
+            return (
+              <div
+                key={gap.skill}
+                className="p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)]/50 space-y-2 text-xs transition"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold truncate">{gap.skill}</div>
+                    <div className="text-[11px] font-mono tabular-nums text-[var(--fg-subtle)] mt-0.5">
+                      {liveTechCount > 0 ? `~${roleEstimate} / ${liveTechCount} roles` : `${gap.percentage}% demand`}
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => onLearnSkill(gap.skill)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-soft-fg)] font-semibold shrink-0 transition"
+                    className="px-2 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-soft-fg)] text-[11px] font-semibold shrink-0 transition"
                   >
                     + Learned
                   </button>
                 </div>
-              ))}
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1.5 rounded-full bg-[var(--surface-muted)] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${barClass}`}
+                      style={{ width: `${Math.min(100, Math.max(8, gap.percentage * 1.6))}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-mono font-bold tabular-nums text-[var(--fg-muted)] shrink-0">
+                    {gap.percentage}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">High-Impact Gaps</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-rose-500">
+              {highImpact.length}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+            <Flame className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Verified Skills</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--brand)]">
+              {profile.skills.length}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Checklist Progress</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--success)]">
+              {progressPct}%
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-[var(--success)] flex items-center justify-center shrink-0">
+            <Target className="w-5 h-5" />
+          </div>
+        </div>
+        <div className="card-3d rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-[var(--fg-subtle)]">Time Saved</div>
+            <div className="text-2xl font-bold font-mono tabular-nums mt-0.5 text-[var(--warning)]">
+              {hoursSaved}h
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[var(--warning)] flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Skill Gap Priority Matrix */}
+        <div className="lg:col-span-7 card-elevated rounded-2xl p-5 space-y-5">
+          <div>
+            <h2 className="text-sm font-bold">Skill Gap Priority Matrix</h2>
+            <p className="text-xs text-[var(--fg-subtle)] mt-0.5">
+              Ranked by frequency across {liveTechCount} live tech roles. Learn high-impact skills first to unlock more matches.
+            </p>
+          </div>
+
+          {gaps.length === 0 ? (
+            <div className="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-center space-y-1">
+              <div className="text-sm font-bold text-[var(--success)]">Zero major skill gaps!</div>
+              <p className="text-xs text-[var(--fg-muted)]">
+                Your Master Profile already covers the top requested technologies across the live feed.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {renderTier(
+                'High Impact',
+                '25%+ of live roles',
+                highImpact,
+                'bg-rose-500/12 text-rose-500',
+                'bg-rose-500'
+              )}
+              {renderTier(
+                'Strong Boost',
+                '12–24% of live roles',
+                strongBoost,
+                'bg-[var(--brand-soft)] text-[var(--brand-soft-fg)]',
+                'bg-[var(--brand)]'
+              )}
+              {renderTier(
+                'Good to Have',
+                'Under 12%',
+                bonusSkills,
+                'bg-[var(--surface-muted)] text-[var(--fg-muted)]',
+                'bg-slate-400'
+              )}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-6 card-elevated rounded-2xl p-5 space-y-3.5">
+        {/* Daily Prep Checklist */}
+        <div className="lg:col-span-5 card-elevated rounded-2xl p-5 space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">Focused Daily Prep Checklist</h3>
+              <h3 className="text-sm font-bold">Daily Prep Plan</h3>
               {checklist.length > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-[var(--brand-soft)] text-[var(--brand-soft-fg)] text-[11px] font-bold font-mono tabular-nums">
-                  {doneCount}/{checklist.length} ({progressPct}%)
+                  {doneCount}/{checklist.length} done
                 </span>
               )}
             </div>
@@ -135,55 +245,74 @@ export function PrepView({
               type="text"
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
-              placeholder="Add a prep task (e.g. Solve 2 DP problems)..."
+              placeholder="Add a focused goal..."
               className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--brand)]"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold shrink-0 transition"
+              disabled={newTask.trim().length < 3}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--brand)] hover:bg-[var(--brand-hover)] text-[var(--brand-fg)] text-xs font-semibold shrink-0 disabled:opacity-50 transition"
             >
               <Plus className="w-3.5 h-3.5" />
               Add
             </button>
           </form>
 
-          <div className="space-y-2">
-            {checklist.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-xs text-[var(--fg-subtle)] leading-relaxed">
-                No personal checklist items yet. Add your first daily prep goal above or work through the live missing skills on the left.
+          {checklist.length === 0 ? (
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/50 text-center text-xs text-[var(--fg-subtle)]">
+                No tasks yet. Pick a quick goal below or add your own above.
               </div>
-            ) : (
-              checklist.map((item) => (
+              <div className="flex flex-wrap gap-1.5">
+                {SUGGESTED_TASKS.map((task) => (
+                  <button
+                    key={task}
+                    type="button"
+                    onClick={() => onAddChecklist(task)}
+                    className="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand)] hover:text-[var(--brand)] text-[11px] font-medium transition"
+                  >
+                    + {task}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {checklist.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand)] transition text-xs"
+                  className={`flex items-center justify-between gap-2.5 p-3 rounded-xl border text-xs transition ${
+                    item.done
+                      ? 'bg-[var(--surface-muted)]/40 border-[var(--border)] opacity-75'
+                      : 'bg-[var(--bg)] border-[var(--border)] hover:border-[var(--brand)]/40'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => onToggleChecklist(item.id)}
-                    className="flex-1 text-left flex items-start gap-2.5 min-w-0"
+                    className="flex items-start gap-2.5 text-left flex-1 min-w-0"
                   >
                     {item.done ? (
                       <CheckSquare className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" />
                     ) : (
                       <Square className="w-4 h-4 text-[var(--fg-subtle)] shrink-0 mt-0.5" />
                     )}
-                    <span className={item.done ? 'line-through text-[var(--fg-subtle)]' : 'text-[var(--fg)]'}>
+                    <span className={item.done ? 'line-through text-[var(--fg-subtle)]' : 'font-medium'}>
                       {item.text}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onDeleteChecklist(item.id)}
-                    className="p-1 rounded-lg text-[var(--fg-subtle)] hover:text-[var(--danger)] hover:bg-[var(--danger)]/10 shrink-0 transition"
+                    className="p-1 text-[var(--fg-subtle)] hover:text-[var(--danger)] transition shrink-0"
                     aria-label={`Delete task ${item.text}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
