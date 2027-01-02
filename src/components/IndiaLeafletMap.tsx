@@ -108,7 +108,7 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
   // Swap real basemap layer cleanly (Street / Satellite / Dark — zero API key watermarks)
   useEffect(() => {
     const baseGroup = baseLayerRef.current;
-    if (!baseGroup) return;
+    if (!baseGroup || layerMode === 'google') return;
     baseGroup.clearLayers();
 
     if (layerMode === 'street') {
@@ -123,6 +123,11 @@ export function IndiaLeafletMap({ hubs, selectedCityName, onSelectCity }: IndiaL
         className: 'dr-dark-tiles',
       }).addTo(baseGroup);
     }
+
+    const timer = window.setTimeout(() => {
+      mapRef.current?.invalidateSize();
+    }, 80);
+    return () => window.clearTimeout(timer);
   }, [layerMode]);
 
   // Render glowing animated radar markers for all hiring hubs with non-overlapping radial labels

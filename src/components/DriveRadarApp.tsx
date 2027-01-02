@@ -636,8 +636,14 @@ export function DriveRadarApp() {
               onCityFilterChange={setCityFilter}
               onVote={handleVote}
               onSaveJob={(job) => {
-                if (state.tracker.some((t) => t.jobId === job.id)) {
-                  showToast(`${job.company} is already in your Tracker.`);
+                const alreadySaved = state.tracker.some(
+                  (t) =>
+                    t.jobId === job.id ||
+                    (t.company.trim().toLowerCase() === job.company.trim().toLowerCase() &&
+                      t.role.trim().toLowerCase() === job.role.trim().toLowerCase())
+                );
+                if (alreadySaved) {
+                  showToast(`${job.company} — ${job.role} is already in your Tracker.`);
                   return;
                 }
                 const entry: TrackerEntry = {

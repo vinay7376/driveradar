@@ -296,7 +296,7 @@ export function EmailIntelView({
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {result.deadline && (
+                  {result.deadline && result.riskLevel !== 'danger' && (
                     <button
                       type="button"
                       onClick={() => {

@@ -33,6 +33,19 @@ export function CloudResumeVault({ onToast }: { onToast: (msg: string) => void }
   const loadResumes = useCallback(async () => {
     setStatus('loading');
     try {
+      const sessionRes = await fetch('/api/v1/auth/session');
+      if (!sessionRes.ok) {
+        setStatus('unauth');
+        setItems([]);
+        return;
+      }
+      const sessionData = (await sessionRes.json().catch(() => null)) as { authenticated?: boolean } | null;
+      if (!sessionData?.authenticated) {
+        setStatus('unauth');
+        setItems([]);
+        return;
+      }
+
       const res = await fetch('/api/v1/resumes');
       if (res.status === 401) {
         setStatus('unauth');

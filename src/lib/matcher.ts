@@ -24,20 +24,20 @@ export function normalizeSkill(skill: string): string {
 }
 
 export function computeProfileReadiness(profile: MasterProfile): number {
-  const checks = [
-    Boolean(profile.name.trim()),
-    Boolean(profile.email.trim()),
-    Boolean(profile.phone.trim()),
-    Boolean(profile.city.trim()),
-    Boolean(profile.college.trim()),
-    Boolean(profile.cgpa.trim()),
-    Boolean(profile.github.trim()),
-    Boolean(profile.linkedin.trim()),
-    profile.skills.length >= 6,
-    profile.projects.length >= 2,
+  const scores = [
+    profile.name.trim() ? 1 : 0,
+    profile.email.trim() ? 1 : 0,
+    profile.phone.trim() ? 1 : 0,
+    profile.city.trim() ? 1 : 0,
+    profile.college.trim() ? 1 : 0,
+    profile.cgpa.trim() ? 1 : 0,
+    profile.github.trim() ? 1 : 0,
+    profile.linkedin.trim() ? 1 : 0,
+    Math.min(1, profile.skills.length / 6),
+    Math.min(1, profile.projects.length / 2),
   ];
-  const passed = checks.filter(Boolean).length;
-  return Math.round((passed / checks.length) * 100);
+  const total = scores.reduce((sum, v) => sum + v, 0);
+  return Math.round((total / scores.length) * 100);
 }
 
 export function computeJobMatch(job: Pick<JobOpportunity, 'skills'>, profile: Pick<MasterProfile, 'skills'>): MatchResult {
