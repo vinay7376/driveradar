@@ -458,37 +458,68 @@ export function ProfileView({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {profile.projects.map((proj) => (
-              <div key={proj.id} className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] space-y-1.5 text-xs">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-semibold">{proj.name}</div>
-                  <button
-                    onClick={() => {
-                      const updated = {
-                        ...profile,
-                        projects: profile.projects.filter((p) => p.id !== proj.id),
-                      };
-                      onUpdateProfile(updated);
-                      setDraft(updated);
-                      onToast(`Removed "${proj.name}" from Master Vault.`);
-                    }}
-                    className="text-[var(--fg-subtle)] hover:text-[var(--danger)] shrink-0"
-                    aria-label={`Remove ${proj.name}`}
-                    title="Delete project"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <div className="font-mono text-[var(--fg-subtle)]">{proj.stack.join(' · ')}</div>
-                <ul className="list-disc pl-4 space-y-0.5 text-[var(--fg-muted)]">
-                  {proj.bullets.map((b, i) => (
-                    <li key={i}>{b}</li>
-                  ))}
-                </ul>
+          {profile.projects.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)]/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <div className="font-semibold text-[var(--fg-muted)]">No projects saved yet</div>
+                <p className="text-[var(--fg-subtle)]">
+                  Add your real GitHub or college projects below so Resume Tailor ranks them by JD fit.
+                </p>
               </div>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const sample = {
+                    id: `p_${Date.now()}`,
+                    name: 'DriveRadar Career Co-Pilot',
+                    stack: ['TypeScript', 'Next.js', 'PostgreSQL', 'Tailwind'],
+                    bullets: [
+                      'Built a full-stack job radar syncing 62 live ATS boards with Postgres RLS and AI resume tailoring.',
+                    ],
+                  };
+                  const updated = { ...profile, projects: [sample] };
+                  onUpdateProfile(updated);
+                  setDraft(updated);
+                  onToast('Loaded sample project — open Resume Tailor to see JD ranking!');
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[var(--brand)]/40 bg-[var(--brand-soft)]/30 hover:bg-[var(--brand-soft)]/60 text-[var(--brand)] font-semibold whitespace-nowrap shrink-0 transition"
+              >
+                + Load Sample Project
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {profile.projects.map((proj) => (
+                <div key={proj.id} className="p-3 rounded-lg bg-[var(--bg)] border border-[var(--border)] space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-semibold">{proj.name}</div>
+                    <button
+                      onClick={() => {
+                        const updated = {
+                          ...profile,
+                          projects: profile.projects.filter((p) => p.id !== proj.id),
+                        };
+                        onUpdateProfile(updated);
+                        setDraft(updated);
+                        onToast(`Removed "${proj.name}" from Master Vault.`);
+                      }}
+                      className="text-[var(--fg-subtle)] hover:text-[var(--danger)] shrink-0"
+                      aria-label={`Remove ${proj.name}`}
+                      title="Delete project"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="font-mono text-[var(--fg-subtle)]">{proj.stack.join(' · ')}</div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-[var(--fg-muted)]">
+                    {proj.bullets.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="pt-3 border-t border-[var(--border)] grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
             <input
